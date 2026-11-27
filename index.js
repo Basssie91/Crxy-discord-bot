@@ -23,6 +23,12 @@ client.once(Events.ClientReady, async (c) => {
 process.on('unhandledRejection', (err) => console.error('Onverwerkte fout:', err));
 
 client.login(token).catch((err) => {
-  console.error('Inloggen mislukt. Klopt je DISCORD_TOKEN?', err.message);
+  if (/disallowed intents/i.test(err.message)) {
+    console.error('Inloggen mislukt: de bot vraagt om een intent die uit staat in de Developer Portal (Bot -> Privileged Gateway Intents).');
+  } else if (/invalid token/i.test(err.message) || err.code === 'TokenInvalid') {
+    console.error('Inloggen mislukt: je DISCORD_TOKEN is ongeldig.');
+  } else {
+    console.error('Inloggen mislukt:', err.message);
+  }
   process.exit(1);
 });
