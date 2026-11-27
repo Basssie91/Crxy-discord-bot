@@ -34,14 +34,45 @@ client.once(Events.ClientReady, async (c) => {
 // Ook registreren als de bot later aan een nieuwe server wordt toegevoegd.
 client.on(Events.GuildCreate, (guild) => guild.commands.set(commands).catch(() => null));
 
+// Herstart via de API van het bot-hosting.net-paneel (Pterodactyl).
+// Het paneel stopt en start de bot dan zelf, zodat hij altijd weer aan gaat.
+async function restartViaPanel() {
+  const apiKey = process.env.BOTHOSTING_API_KEY;
+  const panelUrl = (process.env.PANEL_URL || 'https://control.bot-hosting.net').replace(/\/+$/, '');
+  // P_SERVER_UUID wordt automatisch door het paneel ingesteld; SERVER_ID kan het overschrijven.
+  const serverId = process.env.SERVER_ID || process.env.P_SERVER_UUID;
+
+  if (!apiKey) throw new Error('BOTHOSTING_API_KEY is niet ingesteld');
+  if (!apiKey.startsWith('ptlc_')) throw new Error('de API-sleutel moet uit het paneel komen (begint met ptlc_)');
+  if (!serverId) throw new Error('SERVER_ID is niet ingesteld');
+
+  const res = await fetch(`${panelUrl}/api/client/servers/${serverId}/power`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ signal: 'restart' }),
+  });
+  if (!res.ok) throw new Error(`het paneel gaf status ${res.status} (${await res.text().catch(() => '')})`);
+}
+
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand() || interaction.commandName !== 'restart') return;
 
   await interaction.reply('🔄 Bot wordt herstart...').catch(() => null);
   console.log(`Herstart aangevraagd door ${interaction.user.tag}`);
-  await client.destroy();
-  // Exitcode 1: bot-hosting.net ziet dit als een crash en start de bot automatisch opnieuw op.
-  process.exit(1);
+
+  try {
+    await restartViaPanel();
+    console.log('Herstart aangevraagd bij het paneel.');
+  } catch (err) {
+    console.error(`Herstart via paneel mislukt: ${err.message}`);
+    await interaction
+      .editReply(`❌ Herstarten mislukt: ${err.message}. Herstart de bot via het paneel.`)
+      .catch(() => null);
+  }
 });
 
 process.on('unhandledRejection', (err) => console.error('Onverwerkte fout:', err));
