@@ -78,10 +78,11 @@ async function postRecent(interaction) {
     .setColor(COLOR)
     .setTitle(title)
     .setURL(url)
-    .addFields(
-      { name: 'Made for', value: madeFor ? `${madeFor}` : 'Onbekend', inline: true },
-      { name: 'Made by', value: `<@${editor.madeBy}>`, inline: true },
-    )
+    // Onder elkaar, in de beschrijving: dat oogt rustiger dan losse velden
+    .setDescription([
+      `**Made for** ${madeFor ? `${madeFor}` : 'Onbekend'}`,
+      `**Made by** <@${editor.madeBy}>`,
+    ].join('\n'))
     .setTimestamp();
 
   const id = youtubeId(url);
