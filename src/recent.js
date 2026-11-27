@@ -1,5 +1,6 @@
+const path = require('node:path');
 const {
-  Events, EmbedBuilder, ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder,
+  Events, AttachmentBuilder, EmbedBuilder, ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder,
   SlashCommandBuilder, MessageFlags, PermissionFlagsBits: P,
 } = require('discord.js');
 
@@ -11,8 +12,8 @@ const STAFF_ROLE_ID = '1506925197880590408'; // wie de commando's mag gebruiken 
 const COLOR = '#FFFFFF';
 
 const EDITORS = {
-  'recent-crxy': { name: 'Crxy', madeBy: '1129723940630171708' },
-  'recent-jg': { name: 'Jg_0455', madeBy: '1324460712722174034' },
+  'recent-crxy': { name: 'Crxy', madeBy: '1129723940630171708', banner: 'crxy-recent-banner.png' },
+  'recent-jg': { name: 'Jg_0455', madeBy: '1324460712722174034', banner: 'jg-recent-banner.png' },
 };
 
 const commands = Object.entries(EDITORS).map(([name, e]) => new SlashCommandBuilder()
@@ -88,6 +89,8 @@ async function postRecent(interaction) {
 
   const channel = await interaction.client.channels.fetch(RECENT_CHANNEL_ID);
   const msg = await channel.send({ embeds: [embed], allowedMentions: { parse: [] } });
+  // Banner als apart bericht onder de embed
+  await channel.send({ files: [new AttachmentBuilder(path.join(__dirname, '..', 'assets', editor.banner), { name: editor.banner })] });
   await interaction.editReply(`✅ Geplaatst in ${channel}: ${msg.url}${id ? '' : '\n⚠️ Geen YouTube-link herkend, dus geen thumbnail.'}`);
   console.log(`[recent] ${interaction.user.tag} plaatste "${title}" (${editor.name})`);
 }
