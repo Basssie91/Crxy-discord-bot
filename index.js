@@ -1,6 +1,6 @@
 require('dotenv').config({ quiet: true });
 const {
-  Client, Events, GatewayIntentBits, ActivityType, SlashCommandBuilder, PermissionFlagsBits,
+  Client, Events, GatewayIntentBits, SlashCommandBuilder, PermissionFlagsBits,
 } = require('discord.js');
 
 const token = process.env.DISCORD_TOKEN;
@@ -22,7 +22,6 @@ const commands = [
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`✅ Online als ${c.user.tag}`);
-  c.user.setActivity('Crxy', { type: ActivityType.Watching });
 
   // Commando's per server registreren (direct zichtbaar) en oude globale commando's opruimen.
   await c.application.commands.set([]).catch(() => null);
