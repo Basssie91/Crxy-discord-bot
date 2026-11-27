@@ -5,7 +5,6 @@ De bot gaat online en heeft één commando: `/restart` (alleen voor beheerders).
 Alle instellingen staan in de **omgeving van bot-hosting.net** (geen `.env` nodig op de host):
 - `DISCORD_TOKEN`: de token van de bot.
 - `BOTHOSTING_API_KEY`: sleutel van https://bot-hosting.net/developer (begint met `bhk_`, recht `deployments:power`), voor `/restart`.
-- `DEPLOYMENT_ID`: het ID van deze bot bij Bot-Hosting, voor `/restart`.
 
 ## Starten
 1. Maak een bot aan in de [Discord Developer Portal](https://discord.com/developers/applications) en kopieer bij **Bot** de token.

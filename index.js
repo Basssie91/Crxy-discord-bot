@@ -35,12 +35,13 @@ client.once(Events.ClientReady, async (c) => {
 client.on(Events.GuildCreate, (guild) => guild.commands.set(commands).catch(() => null));
 
 // Herstart via de Bot-Hosting API (zelfde als de knop "Herstarten" in het paneel).
-// Nodig in .env: BOTHOSTING_API_KEY (bhk_..., recht deployments:power) en DEPLOYMENT_ID.
+// Sleutel: omgevingsvariabele BOTHOSTING_API_KEY (bhk_..., recht deployments:power).
+const DEPLOYMENT_ID = 'e005e756-67a4-483b-bccb-80db75bfe50d';
+
 async function restartViaBotHosting() {
   const apiKey = process.env.BOTHOSTING_API_KEY;
-  const deploymentId = process.env.DEPLOYMENT_ID;
+  const deploymentId = process.env.DEPLOYMENT_ID || DEPLOYMENT_ID;
   if (!apiKey) throw new Error('BOTHOSTING_API_KEY ontbreekt');
-  if (!deploymentId) throw new Error('DEPLOYMENT_ID ontbreekt');
 
   const res = await fetch(`https://bot-hosting.net/api/v1/deployments/${deploymentId}/power`, {
     method: 'POST',
