@@ -8,6 +8,10 @@ const config = {
   logChannelId: process.env.LOG_CHANNEL_ID || null,
   // Commando's automatisch registreren bij opstarten (handig op bothosting)
   autoDeploy: (process.env.AUTO_DEPLOY ?? 'true').toLowerCase() !== 'false',
+  // Voor /restart via het hostingpaneel (Pterodactyl)
+  bothostingApiKey: process.env.BOTHOSTING_API_KEY || null,
+  panelUrl: process.env.PANEL_URL || null,
+  serverId: process.env.SERVER_ID || null,
   color: 0x8b5cf6,
 };
 

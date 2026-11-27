@@ -15,6 +15,7 @@ Een Discord-bot voor de Crxy-server, gemaakt met [discord.js](https://discord.js
 | Moderatie | `/ban <gebruiker> [reden] [berichten_dagen]` | Gebruiker bannen |
 | Moderatie | `/unban <gebruiker_id> [reden]` | Ban opheffen |
 | Moderatie | `/timeout <gebruiker> <duur> [reden]` | Time-out geven of opheffen |
+| Beheer    | `/restart` | Bot herstarten (alleen beheerders) |
 
 Daarnaast stuurt de bot een **welkomstbericht** naar nieuwe leden (als `WELCOME_CHANNEL_ID` is ingesteld) en **logt** hij moderatie-acties (als `LOG_CHANNEL_ID` is ingesteld).
 
@@ -62,6 +63,18 @@ De bot werkt op de meeste hostingdiensten (Pterodactyl-panelen zoals bot-hosting
 2. Zet bij **Startup** het startbestand (*Main file*/*JS file*) op `index.js`.
 3. Upload je `.env` naar de hoofdmap (`/home/container`).
 4. Klik op **Start**. De pakketten worden automatisch geïnstalleerd en de commando's worden geregistreerd.
+
+**`/restart` instellen (Pterodactyl):**
+1. Klik in het paneel rechtsboven op je **account** → **API Credentials**.
+2. Vul een omschrijving in (bijv. `Crxy bot`), laat *Allowed IPs* leeg en klik op **Create**.
+3. Kopieer de sleutel (begint met `ptlc_`) meteen: je ziet hem maar één keer.
+4. Zet in `.env` (of de variabelen van je paneel):
+   - `BOTHOSTING_API_KEY` = die sleutel
+   - `PANEL_URL` = het adres van je paneel, bijv. `https://control.voorbeeld.net`
+   - `SERVER_ID` = de code uit de adresbalk als je je server open hebt: `.../server/`**`abc12345`**
+
+Zonder deze sleutel werkt `/restart` ook: de bot sluit zichzelf dan af en het paneel start hem
+automatisch opnieuw op (als crash-detectie aanstaat).
 
 **Railway / Heroku-achtige hosts:** gebruiken het meegeleverde `Procfile` (`worker: npm start`).
 Zet de variabelen in het dashboard van de host. Het is een *worker*, dus er is geen webpoort nodig.
