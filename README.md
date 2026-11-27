@@ -7,7 +7,7 @@ De bot gaat online (zonder status) en heeft dit commando (alleen voor beheerders
 **Ticketsysteem:** bij elke (her)start controleert de bot of het ticketpaneel (met banner en uitklapmenu)
 nog in kanaal `1541367105092591697` staat, en plaatst het opnieuw als het weg is.
 - Keuzes: Montage Crxy.nl, Montage Jg_0455, Thumbnail en Vragen.
-- Tickets komen in de categorie `🎫 TICKETS` en zijn zichtbaar voor de maker en de rol `1506925197880590408`.
+- Tickets komen in de categorie `1575962262860992582` en zijn zichtbaar voor de maker en de rol `1506925197880590408`.
 - Instellingen staan bovenaan `src/tickets.js`.
 
 Alle instellingen staan in de **omgeving van bot-hosting.net** (geen `.env` nodig op de host):

@@ -9,7 +9,7 @@ const {
 // ============================================================
 const STAFF_ROLE_ID = '1506925197880590408'; // deze rol ziet alle tickets
 const PANEL_CHANNEL_ID = '1541367105092591697'; // hier staat het ticketpaneel
-const CATEGORY_NAME = '🎫 TICKETS';
+const CATEGORY_ID = '1575962262860992582'; // alle tickets komen in deze categorie
 const COLOR = '#FFFFFF';
 const BANNER_FILE = 'motion-visuals-banner.png';
 const BANNER_PATH = path.join(__dirname, '..', 'assets', BANNER_FILE);
@@ -25,17 +25,11 @@ const typeById = (id) => TYPES.find((t) => t.id === id);
 // ---------- Categorie ----------
 async function getCategory(guild) {
   await guild.channels.fetch();
-  const existing = guild.channels.cache.find((c) => c.type === ChannelType.GuildCategory && c.name === CATEGORY_NAME);
-  if (existing) return existing;
-  return guild.channels.create({
-    name: CATEGORY_NAME,
-    type: ChannelType.GuildCategory,
-    permissionOverwrites: [
-      { id: guild.roles.everyone.id, deny: [P.ViewChannel] },
-      { id: guild.members.me.id, allow: [P.ViewChannel, P.ManageChannels] },
-      { id: STAFF_ROLE_ID, allow: [P.ViewChannel] },
-    ],
-  });
+  const category = guild.channels.cache.get(CATEGORY_ID);
+  if (category?.type !== ChannelType.GuildCategory) {
+    throw new Error(`Ticketcategorie ${CATEGORY_ID} niet gevonden`);
+  }
+  return category;
 }
 
 // ---------- Paneel ----------
@@ -230,7 +224,7 @@ module.exports = (client) => {
   client.once(Events.ClientReady, async () => {
     try {
       const channel = await client.channels.fetch(PANEL_CHANNEL_ID);
-      await getCategory(channel.guild);
+      await getCategory(channel.guild).catch((e) => console.warn(`[tickets] ${e.message}`));
       const result = await postPanel(channel);
       console.log(`[tickets] Ticketpaneel ${result} in #${channel.name}`);
     } catch (e) {
