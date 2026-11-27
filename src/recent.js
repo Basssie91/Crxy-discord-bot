@@ -9,6 +9,7 @@ const {
 // ============================================================
 const RECENT_CHANNEL_ID = '1541326418687033454'; // hier komen de embeds
 const STAFF_ROLE_ID = '1506925197880590408'; // wie de commando's mag gebruiken (plus beheerders)
+const ALLOWED = ['1508113881158123623', '1057307298894196756']; // mogen het ook (gebruikers- of rol-ID)
 const COLOR = '#FFFFFF';
 
 const EDITORS = {
@@ -37,7 +38,8 @@ async function youtubeThumbnail(id) {
   return `https://img.youtube.com/vi/${id}/hqdefault.jpg`;
 }
 
-const isTeam = (member) => member.roles.cache.has(STAFF_ROLE_ID) || member.permissions.has(P.Administrator);
+const isTeam = (member) => member.roles.cache.has(STAFF_ROLE_ID) || member.permissions.has(P.Administrator)
+  || ALLOWED.includes(member.id) || ALLOWED.some((id) => member.roles.cache.has(id));
 
 function openForm(interaction) {
   const modal = new ModalBuilder()

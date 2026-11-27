@@ -11,7 +11,7 @@ const {
 //  /giveaway en /end-giveaway
 // ============================================================
 const GIVEAWAY_CHANNEL_ID = '1541340304882409492'; // hier komen de giveaways
-const ALLOWED = ['1508113881158123623']; // wie de commando's mag gebruiken (gebruikers- of rol-ID)
+const ALLOWED = ['1508113881158123623', '1057307298894196756']; // wie de commando's mag gebruiken (gebruikers- of rol-ID)
 const COLOR = '#FFFFFF';
 const BANNER_FILE = 'motion-visuals-banner.png';
 const BANNER_PATH = path.join(__dirname, '..', 'assets', BANNER_FILE);
