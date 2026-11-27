@@ -1,7 +1,8 @@
 # Crxy Discord Bot
 
 Een simpele Discord-bot voor Crxy, gemaakt met [discord.js](https://discord.js.org) v14.
-De bot gaat online en heeft (nog) geen commando's.
+De bot gaat online en heeft één commando: `/restart` (alleen voor beheerders).
+De bot sluit zich dan af en bot-hosting.net start hem automatisch opnieuw op.
 
 ## Starten
 1. Maak een bot aan in de [Discord Developer Portal](https://discord.com/developers/applications) en kopieer bij **Bot** de token.

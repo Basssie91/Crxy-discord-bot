@@ -1,5 +1,7 @@
 require('dotenv').config({ quiet: true });
-const { Client, Events, GatewayIntentBits, ActivityType } = require('discord.js');
+const {
+  Client, Events, GatewayIntentBits, ActivityType, SlashCommandBuilder, PermissionFlagsBits,
+} = require('discord.js');
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) {
@@ -9,15 +11,37 @@ if (!token) {
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
+// Het enige commando: /restart (alleen voor beheerders)
+const commands = [
+  new SlashCommandBuilder()
+    .setName('restart')
+    .setDescription('Herstart de bot')
+    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .toJSON(),
+];
+
 client.once(Events.ClientReady, async (c) => {
   console.log(`✅ Online als ${c.user.tag}`);
   c.user.setActivity('Crxy', { type: ActivityType.Watching });
 
-  // Oude slash-commando's opruimen, zodat ze niet meer in Discord verschijnen.
+  // Commando's per server registreren (direct zichtbaar) en oude globale commando's opruimen.
   await c.application.commands.set([]).catch(() => null);
   for (const guild of c.guilds.cache.values()) {
-    await guild.commands.set([]).catch(() => null);
+    await guild.commands.set(commands).catch((err) => console.error(`Commando's registreren mislukt in ${guild.name}:`, err.message));
   }
+});
+
+// Ook registreren als de bot later aan een nieuwe server wordt toegevoegd.
+client.on(Events.GuildCreate, (guild) => guild.commands.set(commands).catch(() => null));
+
+client.on(Events.InteractionCreate, async (interaction) => {
+  if (!interaction.isChatInputCommand() || interaction.commandName !== 'restart') return;
+
+  await interaction.reply('🔄 Bot wordt herstart...').catch(() => null);
+  console.log(`Herstart aangevraagd door ${interaction.user.tag}`);
+  await client.destroy();
+  // Exitcode 1: bot-hosting.net ziet dit als een crash en start de bot automatisch opnieuw op.
+  process.exit(1);
 });
 
 process.on('unhandledRejection', (err) => console.error('Onverwerkte fout:', err));
