@@ -73,6 +73,7 @@ function giveawayEmbed(g, ended = false) {
       '',
       ended ? null : 'Klik op **🎉 Meedoen** om mee te doen!',
     ].filter((x) => x !== null).join('\n'))
+    .setImage(`attachment://${BANNER_FILE}`) // banner zit als bijlage bij het giveaway-bericht
     .setTimestamp(g.endsAt);
 }
 
@@ -112,7 +113,11 @@ async function startGiveaway(interaction) {
   await interaction.deferReply({ flags: MessageFlags.Ephemeral });
   const channel = await interaction.client.channels.fetch(GIVEAWAY_CHANNEL_ID);
   const g = { prize, description, winners, endsAt: Date.now() + duration, hostId: interaction.user.id, channelId: channel.id, entrants: [], ended: false };
-  const msg = await channel.send({ embeds: [giveawayEmbed(g)], components: [joinRow()] });
+  const msg = await channel.send({
+    embeds: [giveawayEmbed(g)],
+    components: [joinRow()],
+    files: [new AttachmentBuilder(BANNER_PATH, { name: BANNER_FILE })],
+  });
   giveaways[msg.id] = g;
   save(giveaways);
   await interaction.editReply(`✅ Giveaway gestart: ${msg.url}`);
