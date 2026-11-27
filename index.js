@@ -1,6 +1,6 @@
 require('dotenv').config({ quiet: true });
 const {
-  Client, Events, GatewayIntentBits, SlashCommandBuilder, PermissionFlagsBits,
+  Client, Events, GatewayIntentBits, SlashCommandBuilder, PermissionFlagsBits, MessageFlags,
 } = require('discord.js');
 const tickets = require('./src/tickets');
 const recent = require('./src/recent');
@@ -57,10 +57,21 @@ async function restartViaBotHosting() {
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`);
 }
 
+// Wie /restart mag gebruiken: deze gebruikers-ID's of leden met deze rol-ID's.
+const RESTART_ALLOWED = ['1508113881158123623', '1057307298894196756'];
+const canRestart = (interaction) => RESTART_ALLOWED.includes(interaction.user.id)
+  || RESTART_ALLOWED.some((id) => interaction.member?.roles?.cache?.has(id));
+
 client.on(Events.InteractionCreate, async (interaction) => {
   if (!interaction.isChatInputCommand() || interaction.commandName !== 'restart') return;
 
-  await interaction.reply('🔄 Bot wordt herstart...').catch(() => null);
+  if (!canRestart(interaction)) {
+    await interaction.reply({ content: '❌ Je mag dit commando niet gebruiken.', flags: MessageFlags.Ephemeral }).catch(() => null);
+    return;
+  }
+
+  // Alleen zichtbaar voor degene die /restart gebruikt
+  await interaction.reply({ content: '🔄 Bot wordt herstart...', flags: MessageFlags.Ephemeral }).catch(() => null);
   console.log(`Herstart aangevraagd door ${interaction.user.tag}`);
 
   try {

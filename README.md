@@ -2,7 +2,7 @@
 
 Een simpele Discord-bot voor Crxy, gemaakt met [discord.js](https://discord.js.org) v14.
 De bot gaat online (zonder status) en heeft deze commando's:
-- `/restart`: herstart de bot.
+- `/restart`: herstart de bot (alleen voor `1508113881158123623` en `1057307298894196756`; het antwoord ziet alleen jij).
 - `/recent-crxy` en `/recent-jg` (staff): opent een formulier (titel, made for, YouTube-link) en post een embed
   met de thumbnail van de video in kanaal `1541326418687033454`. "Made by" wordt automatisch ingevuld,
   en daaronder komt de Crxy- of JG-banner als apart bericht.
