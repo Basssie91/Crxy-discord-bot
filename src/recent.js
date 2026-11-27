@@ -5,7 +5,7 @@ const {
 } = require('discord.js');
 
 // ============================================================
-//  /recent-crxy en /recent-jg: een recente edit posten
+//  /recent-crxy, /recent-jg en /recent-jelmer: een recente edit posten
 // ============================================================
 const RECENT_CHANNEL_ID = '1541326418687033454'; // hier komen de embeds
 const STAFF_ROLE_ID = '1506925197880590408'; // wie de commando's mag gebruiken (plus beheerders)
@@ -15,6 +15,7 @@ const COLOR = '#FFFFFF';
 const EDITORS = {
   'recent-crxy': { name: 'Crxy', madeBy: '1129723940630171708', banner: 'crxy-recent-banner.png' },
   'recent-jg': { name: 'Jg_0455', madeBy: '1324460712722174034', banner: 'jg-recent-banner.png' },
+  'recent-jelmer': { name: 'Jelmer', madeBy: '1252606373653647401', banner: 'jelmer-recent-banner.png' },
 };
 
 const commands = Object.entries(EDITORS).map(([name, e]) => new SlashCommandBuilder()

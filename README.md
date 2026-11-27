@@ -3,9 +3,9 @@
 Een simpele Discord-bot voor Crxy, gemaakt met [discord.js](https://discord.js.org) v14.
 De bot gaat online (zonder status) en heeft deze commando's:
 - `/restart`: herstart de bot (alleen voor `1508113881158123623` en `1057307298894196756`; het antwoord ziet alleen jij).
-- `/recent-crxy` en `/recent-jg` (staff, `1508113881158123623` en `1057307298894196756`): opent een formulier (titel, made for, YouTube-link) en post een embed
+- `/recent-crxy`, `/recent-jg` en `/recent-jelmer` (staff, `1508113881158123623` en `1057307298894196756`): opent een formulier (titel, made for, YouTube-link) en post een embed
   met de thumbnail van de video in kanaal `1541326418687033454`. "Made by" wordt automatisch ingevuld,
-  en daaronder komt de Crxy- of JG-banner als apart bericht.
+  en daaronder komt de Crxy-, JG- of Jelmer-banner als apart bericht.
 - `/giveaway` (alleen `1508113881158123623` en `1057307298894196756`): formulier (prijs, duur, aantal winnaars, beschrijving). De giveaway komt
   in kanaal `1541340304882409492` met een 🎉 Meedoen-knop en eindigt automatisch. De uitslag komt in een embed met banner.
 - `/end-giveaway` (alleen `1508113881158123623` en `1057307298894196756`): stopt een lopende giveaway meteen en trekt de winnaar(s) uit de huidige deelnemers.
