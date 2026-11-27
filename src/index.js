@@ -3,9 +3,10 @@ const path = require('node:path');
 const { Client, GatewayIntentBits } = require('discord.js');
 const config = require('./config');
 const { loadCommands } = require('./loader');
+const { deployCommands } = require('./deploy-commands');
 
 if (!config.token) {
-  console.error('DISCORD_TOKEN ontbreekt. Maak een .env-bestand aan (zie .env.example).');
+  console.error('DISCORD_TOKEN ontbreekt. Zet hem in een .env-bestand (zie .env.example) of als omgevingsvariabele in je hostingpaneel.');
   process.exit(1);
 }
 
@@ -29,4 +30,15 @@ for (const file of fs.readdirSync(eventsDir).filter((f) => f.endsWith('.js'))) {
 
 process.on('unhandledRejection', (err) => console.error('Onverwerkte fout:', err));
 
-client.login(config.token);
+(async () => {
+  if (config.autoDeploy) {
+    // Fouten hierbij stoppen de bot niet; hij start gewoon door.
+    await deployCommands(client.commands).catch((err) =>
+      console.error('Automatisch registreren van commando\'s mislukt:', err.message ?? err),
+    );
+  }
+  await client.login(config.token);
+})().catch((err) => {
+  console.error('Inloggen mislukt. Klopt je DISCORD_TOKEN?', err.message ?? err);
+  process.exit(1);
+});

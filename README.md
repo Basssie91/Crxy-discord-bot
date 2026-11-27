@@ -39,15 +39,32 @@ npm install
 Kopieer `.env.example` naar `.env` en vul de waarden in. (Zet in Discord **Ontwikkelaarsmodus** aan via
 Instellingen → Geavanceerd, dan kun je met rechtsklik ID's kopiëren.)
 
-### 3. Commando's registreren en starten
-```bash
-npm run deploy
-```
+### 3. Starten
 ```bash
 npm start
 ```
 
-Draai `npm run deploy` opnieuw als je een commando toevoegt of wijzigt.
+Bij het opstarten registreert de bot zijn slash-commando's automatisch bij Discord. Wil je dat niet,
+zet dan `AUTO_DEPLOY=false` en gebruik `npm run deploy` om ze handmatig te registreren.
+
+## Bothosting
+De bot werkt op de meeste hostingdiensten (Pterodactyl-panelen zoals bot-hosting, Railway, Render, een VPS, ...).
+
+**Wat de host nodig heeft:**
+- **Node.js 18.17 of nieuwer** (aangeraden: 22). Kies in je paneel een Node.js/discord.js-egg of -image.
+- **Startbestand:** `index.js` (in de hoofdmap), of startcommando `npm start`.
+- **Pakketten:** de host installeert ze uit `package.json` (`npm install`). Upload de map `node_modules` niet mee.
+- **Instellingen:** upload een ingevuld `.env`-bestand naar de hoofdmap, of zet `DISCORD_TOKEN`, `CLIENT_ID`,
+  `GUILD_ID` (en eventueel de andere waarden uit `.env.example`) als omgevingsvariabelen/startup-variabelen in je paneel.
+
+**Pterodactyl-paneel (bijv. bot-hosting):**
+1. Upload alle bestanden **behalve** `node_modules` (of koppel je GitHub-repository als het paneel dat kan).
+2. Zet bij **Startup** het startbestand (*Main file*/*JS file*) op `index.js`.
+3. Upload je `.env` naar de hoofdmap (`/home/container`).
+4. Klik op **Start**. De pakketten worden automatisch geïnstalleerd en de commando's worden geregistreerd.
+
+**Railway / Heroku-achtige hosts:** gebruiken het meegeleverde `Procfile` (`worker: npm start`).
+Zet de variabelen in het dashboard van de host. Het is een *worker*, dus er is geen webpoort nodig.
 
 > **Tip:** zet de rol van de bot in de serverinstellingen **boven** de rollen die hij moet kunnen modereren.
 
@@ -68,13 +85,15 @@ module.exports = {
 };
 ```
 
-Daarna `npm run deploy` en de bot herstarten. Nieuwe mappen worden automatisch een categorie in `/help`.
+Daarna de bot herstarten (de commando's worden automatisch opnieuw geregistreerd). Nieuwe mappen worden automatisch een categorie in `/help`.
 
 ## Projectstructuur
 ```
+index.js                 # startbestand voor hosting (start src/index.js)
+Procfile                 # voor Railway/Heroku-achtige hosts
 src/
 ├── index.js             # start de bot
-├── deploy-commands.js   # registreert slash-commando's
+├── deploy-commands.js   # registreert slash-commando's (automatisch of via npm run deploy)
 ├── config.js            # leest .env
 ├── loader.js            # laadt alle commando's
 ├── utils.js             # logging & rol-controles

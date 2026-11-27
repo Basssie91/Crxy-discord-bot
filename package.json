@@ -2,10 +2,10 @@
   "name": "crxy-discord-bot",
   "version": "1.0.0",
   "description": "Discord-bot voor Crxy",
-  "main": "src/index.js",
+  "main": "index.js",
   "type": "commonjs",
   "scripts": {
-    "start": "node src/index.js",
+    "start": "node index.js",
     "deploy": "node src/deploy-commands.js"
   },
   "engines": {
