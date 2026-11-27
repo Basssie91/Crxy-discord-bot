@@ -80,8 +80,8 @@ async function postRecent(interaction) {
     .setURL(url)
     // Onder elkaar, in de beschrijving: dat oogt rustiger dan losse velden
     .setDescription([
-      `**Made for** ${madeFor ? `${madeFor}` : 'Onbekend'}`,
-      `**Made by** <@${editor.madeBy}>`,
+      `**Made for:** ${madeFor ? `${madeFor}` : 'Onbekend'}`,
+      `**Made by:** <@${editor.madeBy}>`,
     ].join('\n'))
     .setTimestamp();
 
