@@ -129,10 +129,11 @@ async function createTicket(interaction, type) {
       { name: '📝 Onderwerp', value: reason.slice(0, 1024) },
     )
     .setThumbnail(user.displayAvatarURL({ size: 128 }))
-    .setFooter({ text: '🙋 Oppakken (team) • 🔒 Sluiten' });
+    .setFooter({ text: '🙋 Oppakken (team) • ✅ Afgerond (team) • 🔒 Sluiten' });
 
   const row = new ActionRowBuilder().addComponents(
     new ButtonBuilder().setCustomId('ticket_claim').setLabel('Oppakken').setEmoji('🙋').setStyle(ButtonStyle.Secondary),
+    new ButtonBuilder().setCustomId('ticket_done').setLabel('Afgerond').setEmoji('✅').setStyle(ButtonStyle.Success),
     new ButtonBuilder().setCustomId('ticket_close').setLabel('Sluiten').setEmoji('🔒').setStyle(ButtonStyle.Danger),
   );
 
@@ -154,18 +155,51 @@ function ticketInfo(channel) {
 const isTeam = (member) => member.roles.cache.has(STAFF_ROLE_ID) || member.permissions.has(P.Administrator);
 
 // ---------- Knoppen in een ticket ----------
+// Status-icoon voor de kanaalnaam: ⏳ = opgepakt, ✅ = afgerond.
+// Let op: Discord staat maar 2 naamswijzigingen per 10 minuten per kanaal toe; daarna wacht de bot even.
+function setStatusIcon(channel, icon, reason) {
+  const base = channel.name.replace(/^(⏳|✅)+/u, '');
+  const name = `${icon}${base}`.slice(0, 100);
+  if (name !== channel.name) channel.setName(name, reason).catch(() => {});
+}
+
+// Knop in het ticketbericht aanpassen (uitzetten + nieuw label), op basis van de knop-ID
+function updateButton(message, customId, label) {
+  return message.components.map((r) => {
+    const row = ActionRowBuilder.from(r);
+    for (const btn of row.components) {
+      if (btn.data.custom_id === customId) btn.setDisabled(true).setLabel(label.slice(0, 80));
+    }
+    return row;
+  });
+}
+
 async function claim(interaction) {
   if (!ticketInfo(interaction.channel)) return;
   if (!isTeam(interaction.member)) {
-    return interaction.reply({ content: 'Alleen het team kan een ticket oppakken.', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: '❌ Alleen staff kan een ticket oppakken.', flags: MessageFlags.Ephemeral });
   }
-  const row = ActionRowBuilder.from(interaction.message.components[0]);
-  row.components[0].setDisabled(true).setLabel(`Opgepakt door ${interaction.member.displayName}`.slice(0, 80));
-  await interaction.update({ components: [row] });
-  if (!interaction.channel.name.startsWith('✅')) {
-    interaction.channel.setName(`✅${interaction.channel.name}`.slice(0, 100), 'Ticket opgepakt').catch(() => {});
+  await interaction.update({ components: updateButton(interaction.message, 'ticket_claim', `Opgepakt door ${interaction.member.displayName}`) });
+  if (!interaction.channel.name.startsWith('✅')) setStatusIcon(interaction.channel, '⏳', 'Ticket opgepakt');
+  await interaction.channel.send(`⏳ ${interaction.user} heeft dit ticket opgepakt en helpt je verder.`);
+}
+
+async function done(interaction) {
+  if (!ticketInfo(interaction.channel)) return;
+  if (!isTeam(interaction.member)) {
+    return interaction.reply({ content: '❌ Alleen staff kan een ticket afronden.', flags: MessageFlags.Ephemeral });
   }
-  await interaction.channel.send(`🙋 ${interaction.user} heeft dit ticket opgepakt en helpt je verder.`);
+  let components = updateButton(interaction.message, 'ticket_done', `Afgerond door ${interaction.member.displayName}`);
+  // Nog niet opgepakt? Dan de Oppakken-knop ook uitzetten.
+  components = components.map((row) => {
+    for (const btn of row.components) {
+      if (btn.data.custom_id === 'ticket_claim' && !btn.data.disabled) btn.setDisabled(true);
+    }
+    return row;
+  });
+  await interaction.update({ components });
+  setStatusIcon(interaction.channel, '✅', 'Ticket afgerond');
+  await interaction.channel.send(`✅ ${interaction.user} heeft dit ticket afgerond. Je kunt het ticket nu sluiten met 🔒 **Sluiten**.`);
 }
 
 async function askClose(interaction) {
@@ -205,6 +239,7 @@ async function handleInteraction(interaction) {
     } else if (interaction.isButton()) {
       const id = interaction.customId;
       if (id === 'ticket_claim') await claim(interaction);
+      else if (id === 'ticket_done') await done(interaction);
       else if (id === 'ticket_close') await askClose(interaction);
       else if (id === 'ticket_close_yes') await doClose(interaction);
       else if (id === 'ticket_close_no') await interaction.update({ content: 'Oké, het ticket blijft open.', components: [] });

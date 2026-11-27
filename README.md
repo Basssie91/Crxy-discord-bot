@@ -8,6 +8,8 @@ De bot gaat online (zonder status) en heeft dit commando (alleen voor beheerders
 nog in kanaal `1541367105092591697` staat, en plaatst het opnieuw als het weg is.
 - Keuzes: Montage Crxy.nl, Montage Jg_0455, Thumbnail en Vragen.
 - Tickets komen in de categorie `1575962262860992582` en zijn zichtbaar voor de maker en de rol `1506925197880590408`.
+- Knoppen in een ticket: **🙋 Oppakken** (staff, kanaalnaam krijgt ⏳), **✅ Afgerond** (staff, kanaalnaam krijgt ✅)
+  en **🔒 Sluiten** (de maker van het ticket of staff).
 - Instellingen staan bovenaan `src/tickets.js`.
 
 Alle instellingen staan in de **omgeving van bot-hosting.net** (geen `.env` nodig op de host):
