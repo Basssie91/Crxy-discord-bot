@@ -12,9 +12,8 @@ if (!token) {
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
-// Slash-commando's: /restart en /ticketpaneel (alleen voor beheerders)
+// Slash-commando's: /restart (alleen voor beheerders)
 const commands = [
-  tickets.command,
   new SlashCommandBuilder()
     .setName('restart')
     .setDescription('Herstart de bot')

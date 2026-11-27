@@ -2,13 +2,13 @@ const path = require('node:path');
 const {
   Events, ChannelType, PermissionFlagsBits: P, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle,
   ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags, AttachmentBuilder, StringSelectMenuBuilder,
-  SlashCommandBuilder,
 } = require('discord.js');
 
 // ============================================================
 //  TICKET-INSTELLINGEN
 // ============================================================
 const STAFF_ROLE_ID = '1506925197880590408'; // deze rol ziet alle tickets
+const PANEL_CHANNEL_ID = '1541367105092591697'; // hier staat het ticketpaneel
 const CATEGORY_NAME = '🎫 TICKETS';
 const COLOR = '#FFFFFF';
 const BANNER_FILE = 'motion-visuals-banner.png';
@@ -21,13 +21,6 @@ const TYPES = [
   { id: 'vragen',       label: 'Vragen',          emoji: '❓', description: 'Heb je een vraag? Wij helpen je graag.' },
 ];
 const typeById = (id) => TYPES.find((t) => t.id === id);
-
-// ---------- Slash-commando om het paneel te plaatsen ----------
-const command = new SlashCommandBuilder()
-  .setName('ticketpaneel')
-  .setDescription('Plaats het ticketpaneel in dit kanaal')
-  .setDefaultMemberPermissions(P.Administrator)
-  .toJSON();
 
 // ---------- Categorie ----------
 async function getCategory(guild) {
@@ -207,12 +200,7 @@ async function doClose(interaction) {
 // ---------- Interacties afhandelen ----------
 async function handleInteraction(interaction) {
   try {
-    if (interaction.isChatInputCommand() && interaction.commandName === 'ticketpaneel') {
-      await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-      await getCategory(interaction.guild);
-      const result = await postPanel(interaction.channel);
-      await interaction.editReply(`✅ Ticketpaneel ${result}.`);
-    } else if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_select') {
+    if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_select') {
       const type = typeById(interaction.values[0]);
       if (type) await openModal(interaction, type);
       // Menu weer leeg maken, zodat je opnieuw kunt kiezen
@@ -237,5 +225,17 @@ async function handleInteraction(interaction) {
   }
 }
 
-module.exports = (client) => client.on(Events.InteractionCreate, handleInteraction);
-module.exports.command = command;
+module.exports = (client) => {
+  // Bij elke (her)start: controleren of het ticketpaneel er nog staat. Zo niet, opnieuw plaatsen.
+  client.once(Events.ClientReady, async () => {
+    try {
+      const channel = await client.channels.fetch(PANEL_CHANNEL_ID);
+      await getCategory(channel.guild);
+      const result = await postPanel(channel);
+      console.log(`[tickets] Ticketpaneel ${result} in #${channel.name}`);
+    } catch (e) {
+      console.warn(`[tickets] Kon ticketpaneel niet plaatsen in kanaal ${PANEL_CHANNEL_ID}:`, e.message);
+    }
+  });
+  client.on(Events.InteractionCreate, handleInteraction);
+};
