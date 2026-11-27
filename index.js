@@ -34,28 +34,21 @@ client.once(Events.ClientReady, async (c) => {
 // Ook registreren als de bot later aan een nieuwe server wordt toegevoegd.
 client.on(Events.GuildCreate, (guild) => guild.commands.set(commands).catch(() => null));
 
-// Herstart via de API van het bot-hosting.net-paneel (Pterodactyl).
-// Het paneel stopt en start de bot dan zelf, zodat hij altijd weer aan gaat.
-async function restartViaPanel() {
+// Herstart via de Bot-Hosting API (zelfde als de knop "Herstarten" in het paneel).
+// Nodig in .env: BOTHOSTING_API_KEY (bhk_..., recht deployments:power) en DEPLOYMENT_ID.
+async function restartViaBotHosting() {
   const apiKey = process.env.BOTHOSTING_API_KEY;
-  const panelUrl = (process.env.PANEL_URL || 'https://control.bot-hosting.net').replace(/\/+$/, '');
-  // P_SERVER_UUID wordt automatisch door het paneel ingesteld; SERVER_ID kan het overschrijven.
-  const serverId = process.env.SERVER_ID || process.env.P_SERVER_UUID;
+  const deploymentId = process.env.DEPLOYMENT_ID;
+  if (!apiKey) throw new Error('BOTHOSTING_API_KEY ontbreekt');
+  if (!deploymentId) throw new Error('DEPLOYMENT_ID ontbreekt');
 
-  if (!apiKey) throw new Error('BOTHOSTING_API_KEY is niet ingesteld');
-  if (!apiKey.startsWith('ptlc_')) throw new Error('de API-sleutel moet uit het paneel komen (begint met ptlc_)');
-  if (!serverId) throw new Error('SERVER_ID is niet ingesteld');
-
-  const res = await fetch(`${panelUrl}/api/client/servers/${serverId}/power`, {
+  const res = await fetch(`https://bot-hosting.net/api/v1/deployments/${deploymentId}/power`, {
     method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      Accept: 'application/json',
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ signal: 'restart' }),
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'restart' }),
+    signal: AbortSignal.timeout(15000),
   });
-  if (!res.ok) throw new Error(`het paneel gaf status ${res.status} (${await res.text().catch(() => '')})`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text().catch(() => '')).slice(0, 200)}`);
 }
 
 client.on(Events.InteractionCreate, async (interaction) => {
@@ -65,12 +58,12 @@ client.on(Events.InteractionCreate, async (interaction) => {
   console.log(`Herstart aangevraagd door ${interaction.user.tag}`);
 
   try {
-    await restartViaPanel();
-    console.log('Herstart aangevraagd bij het paneel.');
+    await restartViaBotHosting();
+    console.log('Herstart aangevraagd bij Bot-Hosting.');
   } catch (err) {
     console.error(`Herstart via paneel mislukt: ${err.message}`);
     await interaction
-      .editReply(`❌ Herstarten mislukt: ${err.message}. Herstart de bot via het paneel.`)
+      .editReply(`❌ Herstarten mislukt: ${err.message}. Klik zelf op **Herstarten** bij Bot-Hosting.`)
       .catch(() => null);
   }
 });

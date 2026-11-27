@@ -2,10 +2,9 @@
 
 Een simpele Discord-bot voor Crxy, gemaakt met [discord.js](https://discord.js.org) v14.
 De bot gaat online en heeft één commando: `/restart` (alleen voor beheerders).
-Voor `/restart` heb je een API-sleutel uit het paneel nodig:
-1. Ga naar https://control.bot-hosting.net/account/api (Account → API Credentials).
-2. Maak een sleutel aan (begint met `ptlc_`) en zet hem als `BOTHOSTING_API_KEY` in je `.env`.
-De server-ID wordt automatisch gevonden. Lukt dat niet, zet dan `SERVER_ID` (de code uit de adresbalk: `.../server/abc12345`).
+Voor `/restart` zet je twee waarden in je `.env`:
+- `BOTHOSTING_API_KEY`: een sleutel van https://bot-hosting.net/developer (begint met `bhk_`, recht `deployments:power`).
+- `DEPLOYMENT_ID`: het ID van deze bot bij Bot-Hosting (staat in de adresbalk als je de bot opent).
 
 ## Starten
 1. Maak een bot aan in de [Discord Developer Portal](https://discord.com/developers/applications) en kopieer bij **Bot** de token.
