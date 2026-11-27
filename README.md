@@ -6,6 +6,10 @@ De bot gaat online (zonder status) en heeft deze commando's:
 - `/recent-crxy` en `/recent-jg` (staff): opent een formulier (titel, made for, YouTube-link) en post een embed
   met de thumbnail van de video in kanaal `1541326418687033454`. "Made by" wordt automatisch ingevuld,
   en daaronder komt de Crxy- of JG-banner als apart bericht.
+- `/giveaway` (alleen `1508113881158123623`): formulier (prijs, duur, aantal winnaars, beschrijving). De giveaway komt
+  in kanaal `1541340304882409492` met een 🎉 Meedoen-knop en eindigt automatisch. De uitslag komt in een embed met banner.
+- `/end-giveaway` (alleen `1508113881158123623`): stopt een lopende giveaway meteen en trekt de winnaar(s) uit de huidige deelnemers.
+  Giveaways worden opgeslagen in `data/giveaways.json`, dus ze lopen gewoon door na een herstart.
 
 **Ticketsysteem:** bij elke (her)start controleert de bot of het ticketpaneel (met banner en uitklapmenu)
 nog in kanaal `1541367105092591697` staat, en plaatst het opnieuw als het weg is.

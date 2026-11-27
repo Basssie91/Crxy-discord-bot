@@ -4,6 +4,7 @@ const {
 } = require('discord.js');
 const tickets = require('./src/tickets');
 const recent = require('./src/recent');
+const giveaways = require('./src/giveaways');
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) {
@@ -16,6 +17,7 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 // Slash-commando's: /restart (beheerders), /recent-crxy en /recent-jg (staff)
 const commands = [
   ...recent.commands,
+  ...giveaways.commands,
   new SlashCommandBuilder()
     .setName('restart')
     .setDescription('Herstart de bot')
@@ -25,6 +27,7 @@ const commands = [
 
 tickets(client);
 recent(client);
+giveaways(client);
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`✅ Online als ${c.user.tag}`);
