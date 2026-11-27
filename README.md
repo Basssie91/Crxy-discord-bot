@@ -11,6 +11,10 @@ De bot gaat online (zonder status) en heeft deze commando's:
 - `/end-giveaway` (alleen `1508113881158123623` en `1057307298894196756`): stopt een lopende giveaway meteen en trekt de winnaar(s) uit de huidige deelnemers.
   Giveaways worden opgeslagen in `data/giveaways.json`, dus ze lopen gewoon door na een herstart.
 
+**To-do-list:** in kanaal `1575959406288306388` staat een embed. Elke zin die iemand daar typt komt erin.
+Alleen `1508113881158123623` en `1057307298894196756` kunnen via het menu **✅ Toegevoegd** punten afvinken;
+de inzender krijgt dan een DM. Vereist de **Message Content Intent** in de Developer Portal.
+
 **Ticketsysteem:** bij elke (her)start controleert de bot of het ticketpaneel (met banner en uitklapmenu)
 nog in kanaal `1541367105092591697` staat, en plaatst het opnieuw als het weg is.
 - Keuzes: Montage Crxy.nl, Montage Jg_0455, Montage Jelmer, Thumbnail en Vragen.

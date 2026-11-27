@@ -5,6 +5,7 @@ const {
 const tickets = require('./src/tickets');
 const recent = require('./src/recent');
 const giveaways = require('./src/giveaways');
+const todo = require('./src/todo');
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) {
@@ -12,7 +13,13 @@ if (!token) {
   process.exit(1);
 }
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({
+  intents: [
+    GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent, // nodig voor de to-do-list (aanzetten in de Developer Portal!)
+  ],
+});
 
 // Slash-commando's: /restart (beheerders), /recent-crxy en /recent-jg (staff)
 const commands = [
@@ -28,6 +35,7 @@ const commands = [
 tickets(client);
 recent(client);
 giveaways(client);
+todo(client);
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`✅ Online als ${c.user.tag}`);
@@ -102,7 +110,7 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
 
 client.login(token).catch((err) => {
   if (/disallowed intents/i.test(err.message)) {
-    console.error('Inloggen mislukt: de bot vraagt om een intent die uit staat in de Developer Portal (Bot -> Privileged Gateway Intents).');
+    console.error('Inloggen mislukt: zet in de Developer Portal bij Bot -> Privileged Gateway Intents de "Message Content Intent" aan.');
   } else if (/invalid token/i.test(err.message) || err.code === 'TokenInvalid') {
     console.error('Inloggen mislukt: je DISCORD_TOKEN is ongeldig.');
   } else {
