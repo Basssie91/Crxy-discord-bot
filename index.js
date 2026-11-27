@@ -2,6 +2,7 @@ require('dotenv').config({ quiet: true });
 const {
   Client, Events, GatewayIntentBits, SlashCommandBuilder, PermissionFlagsBits,
 } = require('discord.js');
+const tickets = require('./src/tickets');
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) {
@@ -11,14 +12,17 @@ if (!token) {
 
 const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 
-// Het enige commando: /restart (alleen voor beheerders)
+// Slash-commando's: /restart en /ticketpaneel (alleen voor beheerders)
 const commands = [
+  tickets.command,
   new SlashCommandBuilder()
     .setName('restart')
     .setDescription('Herstart de bot')
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .toJSON(),
 ];
+
+tickets(client);
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`✅ Online als ${c.user.tag}`);
