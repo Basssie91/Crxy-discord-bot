@@ -45,14 +45,16 @@ function panelPayload() {
       label: `${i + 1}. ${it.text}`.slice(0, 100),
       value: it.id,
     }));
-    components.push(new ActionRowBuilder().addComponents(
+    const menu = (id, placeholder) => new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
-        .setCustomId('todo_done')
-        .setPlaceholder('✅ Toegevoegd: kies wat klaar is')
+        .setCustomId(id)
+        .setPlaceholder(placeholder)
         .setMinValues(1)
         .setMaxValues(options.length)
         .addOptions(options),
-    ));
+    );
+    components.push(menu('todo_done', '✅ Toegevoegd: kies wat klaar is'));
+    components.push(menu('todo_remove', '🗑️ Verwijderen: kies wat niet goed is'));
   }
   return { embeds: [embed], components, allowedMentions: { parse: [] } };
 }
@@ -95,28 +97,42 @@ async function onMessage(message) {
   console.log(`[todo] ${message.author.tag} voegde toe: ${text}`);
 }
 
-// ---------- "Toegevoegd" gekozen ----------
-async function onDone(interaction) {
+// ---------- "Toegevoegd" of "Verwijderen" gekozen ----------
+const ACTIONS = {
+  todo_done: {
+    title: '✅ Je punt is toegevoegd!',
+    text: 'Bedankt voor je idee! 💙',
+    log: 'vinkte af',
+  },
+  todo_remove: {
+    title: '🗑️ Je punt is verwijderd',
+    text: 'Je punt is niet op de lijst gezet. Heb je vragen? Stel ze gerust aan het team.',
+    log: 'verwijderde',
+  },
+};
+
+async function onChoose(interaction) {
+  const action = ACTIONS[interaction.customId];
   if (!canUse(interaction)) {
-    return interaction.reply({ content: '❌ Je mag geen punten afvinken.', flags: MessageFlags.Ephemeral });
+    return interaction.reply({ content: '❌ Je mag de to-do-list niet aanpassen.', flags: MessageFlags.Ephemeral });
   }
-  const done = state.items.filter((it) => interaction.values.includes(it.id));
+  const chosen = state.items.filter((it) => interaction.values.includes(it.id));
   state.items = state.items.filter((it) => !interaction.values.includes(it.id));
   save();
   await interaction.update(panelPayload());
 
-  for (const it of done) {
+  for (const it of chosen) {
     const user = await interaction.client.users.fetch(it.userId).catch(() => null);
     await user?.send({
       embeds: [new EmbedBuilder()
         .setColor(COLOR)
-        .setTitle('✅ Je punt is toegevoegd!')
-        .setDescription(`> ${it.text}\n\nBedankt voor je idee! 💙`)
+        .setTitle(action.title)
+        .setDescription(`> ${it.text}\n\n${action.text}`)
         .setFooter({ text: interaction.guild?.name ?? 'To-do-list' })
         .setTimestamp()],
     }).catch(() => console.log(`[todo] Kon ${it.userId} geen DM sturen (DM's staan uit)`));
   }
-  console.log(`[todo] ${interaction.user.tag} vinkte ${done.length} punt(en) af`);
+  console.log(`[todo] ${interaction.user.tag} ${action.log} ${chosen.length} punt(en)`);
 }
 
 module.exports = (client) => {
@@ -125,9 +141,9 @@ module.exports = (client) => {
   });
   client.on(Events.MessageCreate, (m) => onMessage(m).catch((e) => console.error('[todo]', e)));
   client.on(Events.InteractionCreate, async (interaction) => {
-    if (!interaction.isStringSelectMenu() || interaction.customId !== 'todo_done') return;
+    if (!interaction.isStringSelectMenu() || !ACTIONS[interaction.customId]) return;
     try {
-      await onDone(interaction);
+      await onChoose(interaction);
     } catch (e) {
       console.error('[todo]', e);
       const msg = { content: '❌ Er ging iets mis. Probeer het opnieuw.', flags: MessageFlags.Ephemeral };

@@ -12,8 +12,8 @@ De bot gaat online (zonder status) en heeft deze commando's:
   Giveaways worden opgeslagen in `data/giveaways.json`, dus ze lopen gewoon door na een herstart.
 
 **To-do-list:** in kanaal `1575959406288306388` staat een embed. Elke zin die iemand daar typt komt erin.
-Alleen `1508113881158123623` en `1057307298894196756` kunnen via het menu **✅ Toegevoegd** punten afvinken;
-de inzender krijgt dan een DM. Vereist de **Message Content Intent** in de Developer Portal.
+Alleen `1508113881158123623` en `1057307298894196756` kunnen via het menu **✅ Toegevoegd** punten afvinken of via **🗑️ Verwijderen**
+punten weghalen die niet goed zijn; de inzender krijgt in beide gevallen een DM. Vereist de **Message Content Intent** in de Developer Portal.
 
 **Ticketsysteem:** bij elke (her)start controleert de bot of het ticketpaneel (met banner en uitklapmenu)
 nog in kanaal `1541367105092591697` staat, en plaatst het opnieuw als het weg is.
