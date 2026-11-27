@@ -71,6 +71,16 @@ client.on(Events.InteractionCreate, async (interaction) => {
 
 process.on('unhandledRejection', (err) => console.error('Onverwerkte fout:', err));
 
+// Bot-Hosting stuurt bij Herstarten/Stoppen een stopsignaal. De bot draait in de container als
+// hoofdproces en negeert dat signaal anders, waardoor herstarten vastloopt. Dus: netjes afsluiten.
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.once(sig, async () => {
+    console.log(`${sig} ontvangen, bot wordt afgesloten...`);
+    await Promise.race([client.destroy(), new Promise((r) => setTimeout(r, 3000))]).catch(() => null);
+    process.exit(0);
+  });
+}
+
 client.login(token).catch((err) => {
   if (/disallowed intents/i.test(err.message)) {
     console.error('Inloggen mislukt: de bot vraagt om een intent die uit staat in de Developer Portal (Bot -> Privileged Gateway Intents).');
