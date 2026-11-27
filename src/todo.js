@@ -14,6 +14,7 @@ const COLOR = '#FFFFFF';
 const TITLE = '📝  TO-DO-LIST';
 const DATA_FILE = path.join(__dirname, '..', 'data', 'todo.json');
 const MAX_LENGTH = 200; // max. tekens per punt
+const PING_ROLE_ID = '1506925197880590408'; // wordt getagd in het to-do-bericht
 
 // ---------- Opslag (blijft bewaard na een herstart) ----------
 function load() {
@@ -56,7 +57,12 @@ function panelPayload() {
     components.push(menu('todo_done', '✅ Toegevoegd: kies wat klaar is'));
     components.push(menu('todo_remove', '🗑️ Verwijderen: kies wat niet goed is'));
   }
-  return { embeds: [embed], components, allowedMentions: { parse: [] } };
+  return {
+    content: `<@&${PING_ROLE_ID}> Hier kun je dingen zetten die je wilt toevoegen. Typ gewoon je idee in dit kanaal! ✍️`,
+    embeds: [embed],
+    components,
+    allowedMentions: { roles: [PING_ROLE_ID] },
+  };
 }
 
 // Paneel bijwerken, of opnieuw plaatsen als het weg is
