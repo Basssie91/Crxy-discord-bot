@@ -23,9 +23,11 @@ const save = (d) => { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.
 
 const canApprove = (member) => APPROVER_USERS.includes(member.id)
   || member.roles.cache.some((r) => APPROVER_ROLES.includes(r.id));
-const field = (id, label, style, max, required, placeholder) => new ActionRowBuilder().addComponents(
-  new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setMaxLength(max).setRequired(required).setPlaceholder(placeholder),
-);
+function field(id, label, style, max, required, placeholder) {
+  const input = new TextInputBuilder().setCustomId(id).setLabel(label).setStyle(style).setMaxLength(max).setRequired(required);
+  if (placeholder) input.setPlaceholder(placeholder);
+  return new ActionRowBuilder().addComponents(input);
+}
 const banner = () => new AttachmentBuilder(BANNER_PATH, { name: BANNER_FILE });
 const already = (i) => i.reply({ content: 'Deze aanvraag is al afgehandeld.', flags: MessageFlags.Ephemeral });
 
@@ -41,7 +43,7 @@ async function openForm(interaction) {
     .addComponents(
       field('naam', 'Naam van je server', TextInputStyle.Short, 100, true, 'Bijv. Motion Visuals'),
       field('invite', 'Uitnodigingslink (die niet verloopt)', TextInputStyle.Short, 200, true, 'https://discord.gg/...'),
-      field('beschrijving', 'Waar gaat je server over?', TextInputStyle.Paragraph, 1000, true, 'Vertel kort waar je server over gaat.'),
+      field('beschrijving', 'Waar gaat je server over?', TextInputStyle.Paragraph, 1000, true),
     ));
 }
 
