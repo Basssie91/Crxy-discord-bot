@@ -2,8 +2,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const {
-  Events, EmbedBuilder, ActionRowBuilder, StringSelectMenuBuilder, MessageFlags,
+  Events,  ActionRowBuilder, StringSelectMenuBuilder, MessageFlags,
 } = require('discord.js');
+const { EmbedBuilder } = require('./embed');
 
 // ============================================================
 //  To-do-list: getypte zinnen komen in één embed

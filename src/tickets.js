@@ -1,8 +1,9 @@
 const path = require('node:path');
 const {
-  Events, ChannelType, PermissionFlagsBits: P, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle,
+  Events, ChannelType, PermissionFlagsBits: P,  ActionRowBuilder, ButtonBuilder, ButtonStyle,
   ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags, AttachmentBuilder, StringSelectMenuBuilder,
 } = require('discord.js');
+const { EmbedBuilder } = require('./embed');
 
 // ============================================================
 //  TICKET-INSTELLINGEN

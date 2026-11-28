@@ -1,8 +1,9 @@
 const path = require('node:path');
 const {
-  Events, AttachmentBuilder, EmbedBuilder, ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder,
+  Events, AttachmentBuilder,  ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, UserSelectMenuBuilder,
   SlashCommandBuilder, MessageFlags, PermissionFlagsBits: P,
 } = require('discord.js');
+const { EmbedBuilder } = require('./embed');
 
 // ============================================================
 //  /recent-crxy, /recent-jg en /recent-jelmer: een recente edit posten

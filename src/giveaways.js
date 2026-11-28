@@ -2,10 +2,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { randomInt } = require('node:crypto');
 const {
-  Events, EmbedBuilder, ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, LabelBuilder,
+  Events,  ActionRowBuilder, ButtonBuilder, ButtonStyle, ModalBuilder, LabelBuilder,
   TextInputBuilder, TextInputStyle, StringSelectMenuBuilder, SlashCommandBuilder, MessageFlags,
   AttachmentBuilder, PermissionFlagsBits: P,
 } = require('discord.js');
+const { EmbedBuilder } = require('./embed');
 
 // ============================================================
 //  /giveaway en /end-giveaway
