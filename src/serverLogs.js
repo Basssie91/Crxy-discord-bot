@@ -36,7 +36,8 @@ async function onAuditLog(entry, guild) {
       const removed = entry.changes.filter((c) => c.key === '$remove').flatMap((c) => c.new ?? []).map((r) => r.id);
       if (!added.length && !removed.length) return;
       const embed = new EmbedBuilder()
-        .setColor('#5865F2')
+        // groen = rol erbij, rood = rol eraf, blauw = allebei tegelijk
+        .setColor(added.length && removed.length ? '#5865F2' : added.length ? '#57F287' : '#ED4245')
         .setTitle('🎭  Rollen aangepast')
         .addFields(
           { name: '👤 Aan', value: who(target, entry.targetId), inline: true },
