@@ -59,7 +59,7 @@ async function onAuditLog(entry, guild) {
         { name: '🛠️ Door', value: who(executor, entry.executorId), inline: true },
       );
       if (until && until > Date.now()) {
-        embed.setColor('#FEE75C').setTitle('⏳  Timeout gegeven').addFields(
+        embed.setColor('#E67E22').setTitle('⏳  Timeout gegeven').addFields( // oranje
           { name: '⏱️ Duur', value: formatDuration(until - entry.createdTimestamp), inline: true },
           { name: '🔓 Eindigt', value: `${ts(until)} (${ts(until, 'R')})`, inline: true },
           { name: '📝 Reden', value: reason.slice(0, 1024) },
@@ -122,7 +122,7 @@ async function onLeave(member) {
   const wasStaff = roleIds?.includes(STAFF_ROLE_ID);
 
   const embed = new EmbedBuilder()
-    .setColor(wasStaff ? '#ED4245' : '#FEE75C')
+    .setColor('#ED4245') // rood
     .setTitle(wasStaff ? '📤  Staff-lid vertrokken' : '📤  Lid vertrokken')
     .setThumbnail(user.displayAvatarURL({ size: 128 }))
     .addFields(
