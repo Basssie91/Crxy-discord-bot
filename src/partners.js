@@ -43,7 +43,7 @@ async function openForm(interaction) {
     .addComponents(
       field('naam', 'Naam van je server', TextInputStyle.Short, 100, true, 'Bijv. Motion Visuals'),
       field('invite', 'Uitnodigingslink (die niet verloopt)', TextInputStyle.Short, 200, true, 'https://discord.gg/...'),
-      field('beschrijving', 'Waar gaat je server over?', TextInputStyle.Paragraph, 1000, true),
+      field('beschrijving', 'Waar gaat je server over?', TextInputStyle.Paragraph, 1000, true, 'Waar gaat je server over?'),
     ));
 }
 
