@@ -9,6 +9,7 @@ const todo = require('./src/todo');
 const staffRole = require('./src/staffRole');
 const serverLogs = require('./src/serverLogs');
 const embedCommand = require('./src/embedCommand');
+const renew = require('./src/renew');
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) {
@@ -31,6 +32,7 @@ const commands = [
   ...recent.commands,
   ...giveaways.commands,
   embedCommand.command,
+  renew.command,
   new SlashCommandBuilder()
     .setName('restart')
     .setDescription('Herstart de bot')
@@ -45,6 +47,7 @@ todo(client);
 staffRole(client);
 serverLogs(client);
 embedCommand(client);
+renew(client);
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`✅ Online als ${c.user.tag}`);

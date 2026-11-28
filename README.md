@@ -4,6 +4,9 @@ Een simpele Discord-bot voor Crxy, gemaakt met [discord.js](https://discord.js.o
 De bot gaat online (zonder status) en heeft deze commando's:
 - `/embed` (alleen `1057307298894196756`, `1508113881158123623` en `1519379761737109686`): formulier met titel, link (maakt de titel
   klikbaar), omschrijving en kanaal. Plaatst een embed met zwarte rand en de serverbanner.
+- `/verlengen` (alleen `1057307298894196756` en `1129723940630171708`): status van het verlengen bij Bot-Hosting,
+  met knoppen Verlengen / Ik heb verlengd / Herinnering nu sturen. 3 dagen na "Ik heb verlengd" krijgen beide een
+  herinnering-DM (daarna elke 12 uur), met logo en banner.
 - `/restart`: herstart de bot (alleen voor `1508113881158123623` en `1057307298894196756`; het antwoord ziet alleen jij).
 - `/recent-crxy`, `/recent-jg` en `/recent-jelmer` (staff, `1508113881158123623` en `1057307298894196756`): opent een formulier (titel, made for, YouTube-link) en post een embed
   met de thumbnail van de video in kanaal `1541326418687033454`. "Made by" wordt automatisch ingevuld,
