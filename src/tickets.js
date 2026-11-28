@@ -331,9 +331,12 @@ async function addOrRemove(interaction) {
     if (channel.permissionsFor(target).has(P.ViewChannel)) return reply(`${target} zit al in dit ticket.`);
     await channel.permissionOverwrites.edit(target.id, Object.fromEntries(USER_PERMS.map((p) => [p, true])), { reason: `Toegevoegd door ${interaction.user.tag}` });
   } else {
-    if (target.id === info.userId) return reply('❌ Je kunt degene die het ticket opende er niet uit halen. Sluit het ticket dan.');
-    if (target.id === interaction.user.id) return reply('❌ Je kunt jezelf niet uit het ticket halen.');
-    if (rank(target) > rank(interaction.member)) return reply(`❌ Je kunt ${target} er niet uit halen: die staat hoger dan jij.`);
+    // MANAGERS mogen iedereen eruit halen, zonder beperkingen
+    if (!MANAGERS.includes(interaction.user.id)) {
+      if (target.id === info.userId) return reply('❌ Je kunt degene die het ticket opende er niet uit halen. Sluit het ticket dan.');
+      if (target.id === interaction.user.id) return reply('❌ Je kunt jezelf niet uit het ticket halen.');
+      if (rank(target) > rank(interaction.member)) return reply(`❌ Je kunt ${target} er niet uit halen: die staat hoger dan jij.`);
+    }
     if (!channel.permissionsFor(target).has(P.ViewChannel)) return reply(`${target} zit niet in dit ticket.`);
     // Een eigen "verbod" voor dit lid gaat ook boven de staff-rol
     await channel.permissionOverwrites.edit(target.id, { ViewChannel: false }, { reason: `Uit ticket gehaald door ${interaction.user.tag}` });
