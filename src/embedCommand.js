@@ -1,26 +1,24 @@
 const path = require('node:path');
 const {
   Events, ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, ChannelSelectMenuBuilder, ChannelType,
-  SlashCommandBuilder, MessageFlags, AttachmentBuilder, PermissionFlagsBits: P,
+  SlashCommandBuilder, MessageFlags, AttachmentBuilder,
 } = require('discord.js');
 const { EmbedBuilder } = require('./embed');
 
 // ============================================================
 //  /embed: zelf een embed maken via een formulier
 // ============================================================
-const ALLOWED = ['1508113881158123623', '1057307298894196756']; // mogen het gebruiken (gebruikers- of rol-ID), plus beheerders
+const ALLOWED = ['1057307298894196756', '1508113881158123623', '1519379761737109686']; // alleen deze mogen het gebruiken (gebruikers- of rol-ID)
 const BANNER_FILE = 'motion-visuals-banner.png';
 const BANNER_PATH = path.join(__dirname, '..', 'assets', BANNER_FILE);
 
 const command = new SlashCommandBuilder()
   .setName('embed')
   .setDescription('Maak een embed en stuur hem naar een kanaal')
-  .setDefaultMemberPermissions(P.Administrator)
-  .toJSON();
+  .toJSON(); // zichtbaar voor iedereen; de bot controleert zelf wie het mag gebruiken
 
 const canUse = (interaction) => ALLOWED.includes(interaction.user.id)
-  || ALLOWED.some((id) => interaction.member?.roles?.cache?.has(id))
-  || interaction.member?.permissions?.has(P.Administrator);
+  || ALLOWED.some((id) => interaction.member?.roles?.cache?.has(id));
 
 function openForm(interaction) {
   return interaction.showModal(new ModalBuilder()

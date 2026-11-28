@@ -2,7 +2,7 @@
 
 Een simpele Discord-bot voor Crxy, gemaakt met [discord.js](https://discord.js.org) v14.
 De bot gaat online (zonder status) en heeft deze commando's:
-- `/embed` (beheerders, `1508113881158123623` en `1057307298894196756`): formulier met titel, link (maakt de titel
+- `/embed` (alleen `1057307298894196756`, `1508113881158123623` en `1519379761737109686`): formulier met titel, link (maakt de titel
   klikbaar), omschrijving en kanaal. Plaatst een embed met zwarte rand en de serverbanner.
 - `/restart`: herstart de bot (alleen voor `1508113881158123623` en `1057307298894196756`; het antwoord ziet alleen jij).
 - `/recent-crxy`, `/recent-jg` en `/recent-jelmer` (staff, `1508113881158123623` en `1057307298894196756`): opent een formulier (titel, made for, YouTube-link) en post een embed
