@@ -20,12 +20,19 @@ krijgt automatisch de staff-rol `1506925197880590408` (gecontroleerd bij elke st
 Wie de staff-rol heeft zonder een van die drie rollen, raakt hem kwijt (ook bij opstarten).
 Vereist de **Server Members Intent** en de permissie **Rollen beheren** (bot-rol boven de staff-rol).
 
+**Logs** (elk in een embed met de serverbanner):
+- `1576232148086685846`: rollen aangepast (aan wie, door wie, welke rollen).
+- `1576232182496895067`: tickets geopend en gesloten (met reden) + HTML-transcript.
+- `1576232229376622723`: joins en leaves (met rollen). Vertrekt iemand met de staff-rol, dan wordt `1508113881158123623` getagd.
+- `1576232262482272366`: timeouts en bans (aan wie, door wie, duur, reden).
+De bot heeft hiervoor de permissie **Auditlog bekijken** nodig.
+
 **Ticketsysteem:** bij elke (her)start controleert de bot of het ticketpaneel (met banner en uitklapmenu)
 nog in kanaal `1541367105092591697` staat, en plaatst het opnieuw als het weg is.
 - Keuzes: Montage Crxy.nl, Montage Jg_0455, Montage Jelmer, Thumbnail en Vragen.
 - Tickets komen in de categorie `1575962262860992582` en zijn zichtbaar voor de maker en de rol `1506925197880590408`.
 - Knoppen in een ticket: **🙋 Oppakken** (staff, kanaalnaam krijgt ⏳), **✅ Afgerond** (staff, kanaalnaam krijgt ✅)
-  en **🔒 Sluiten** (de maker van het ticket of staff).
+  en **🔒 Sluiten** (de maker van het ticket of staff, met verplichte reden).
 - Instellingen staan bovenaan `src/tickets.js`.
 
 Alle instellingen staan in de **omgeving van bot-hosting.net** (geen `.env` nodig op de host):

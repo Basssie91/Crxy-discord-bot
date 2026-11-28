@@ -4,6 +4,8 @@ const {
   ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags, AttachmentBuilder, StringSelectMenuBuilder,
 } = require('discord.js');
 const { EmbedBuilder } = require('./embed');
+const { sendLog } = require('./logs');
+const { buildTranscript } = require('./transcript');
 
 // ============================================================
 //  TICKET-INSTELLINGEN
@@ -147,6 +149,17 @@ async function createTicket(interaction, type) {
   });
   await interaction.editReply(`✅ Je ticket is aangemaakt: ${channel}`);
   console.log(`[tickets] ${user.tag} opende een ${type.label} ticket`);
+
+  await sendLog(interaction.client, 'tickets', new EmbedBuilder()
+    .setColor('#57F287')
+    .setTitle('🎫  Ticket geopend')
+    .addFields(
+      { name: '🏷️ Soort', value: `${type.emoji} ${type.label}`, inline: true },
+      { name: '👤 Geopend door', value: `${user} (${user.tag})`, inline: true },
+      { name: '💬 Kanaal', value: `${channel}`, inline: true },
+      { name: '📝 Onderwerp', value: reason.slice(0, 1024) },
+    )
+    .setThumbnail(user.displayAvatarURL({ size: 128 })));
 }
 
 // ---------- Helpers ----------
@@ -217,14 +230,59 @@ async function askClose(interaction) {
   await interaction.reply({ content: 'Weet je zeker dat je dit ticket wilt sluiten?', components: [row], flags: MessageFlags.Ephemeral });
 }
 
+// Na "Ja, sluiten": om een reden vragen
+function askCloseReason(interaction) {
+  return interaction.showModal(new ModalBuilder()
+    .setCustomId('ticket_close_modal')
+    .setTitle('🔒 Ticket sluiten')
+    .addComponents(new ActionRowBuilder().addComponents(
+      new TextInputBuilder().setCustomId('reden').setLabel('Waarom sluit je dit ticket?')
+        .setPlaceholder('Bijv. Vraag beantwoord').setStyle(TextInputStyle.Short)
+        .setMinLength(2).setMaxLength(200).setRequired(true),
+    )));
+}
+
 async function doClose(interaction) {
-  await interaction.update({ content: '🔒 Ticket wordt gesloten...', components: [] });
-  await interaction.channel.send({
-    embeds: [new EmbedBuilder().setColor('#ED4245').setDescription(`🔒 Ticket gesloten door ${interaction.user}. Het kanaal wordt over 5 seconden verwijderd.`)],
+  const reason = interaction.fields.getTextInputValue('reden').trim();
+  const { channel, user } = interaction;
+  const closing = { content: '🔒 Ticket wordt gesloten...', components: [] };
+  if (interaction.isFromMessage?.()) await interaction.update(closing);
+  else await interaction.reply({ ...closing, flags: MessageFlags.Ephemeral });
+
+  await channel.send({
+    embeds: [new EmbedBuilder().setColor('#ED4245').setDescription(`🔒 Ticket gesloten door ${user}.\n**Reden:** ${reason}\n\nHet kanaal wordt over 5 seconden verwijderd.`)],
     allowedMentions: { parse: [] },
   });
-  console.log(`[tickets] ${interaction.user.tag} sloot ${interaction.channel.name}`);
-  setTimeout(() => interaction.channel.delete('Ticket gesloten').catch(() => {}), 5000);
+  console.log(`[tickets] ${user.tag} sloot ${channel.name} (${reason})`);
+
+  // Transcript maken en naar het ticket-logkanaal sturen
+  try {
+    const info = ticketInfo(channel);
+    const opener = info ? await interaction.client.users.fetch(info.userId).catch(() => null) : null;
+    const typeLabel = info?.type ? `${info.type.emoji} ${info.type.label}` : 'Onbekend';
+    const { html, count } = await buildTranscript(channel, {
+      type: typeLabel, opener: opener?.tag ?? 'Onbekend', closer: user.tag, reason,
+    });
+    await sendLog(interaction.client, 'tickets', new EmbedBuilder()
+      .setColor('#ED4245')
+      .setTitle('🔒  Ticket gesloten')
+      .addFields(
+        { name: '🏷️ Soort', value: typeLabel, inline: true },
+        { name: '👤 Geopend door', value: opener ? `${opener} (${opener.tag})` : 'Onbekend', inline: true },
+        { name: '🔒 Gesloten door', value: `${user} (${user.tag})`, inline: true },
+        { name: '🕒 Geopend', value: `<t:${Math.floor(channel.createdTimestamp / 1000)}:f>`, inline: true },
+        { name: '💬 Berichten', value: `${count}`, inline: true },
+        { name: '📄 Kanaal', value: channel.name, inline: true },
+        { name: '📝 Reden van sluiten', value: reason.slice(0, 1024) },
+      )
+      .setFooter({ text: 'Open het transcript-bestand in je browser om het hele gesprek te lezen.' }), {
+      files: [new AttachmentBuilder(Buffer.from(html, 'utf8'), { name: `transcript-${channel.name}.html` })],
+    });
+  } catch (e) {
+    console.warn('[tickets] Kon transcript niet maken:', e.message);
+  }
+
+  setTimeout(() => channel.delete('Ticket gesloten').catch(() => {}), 5000);
 }
 
 // ---------- Interacties afhandelen ----------
@@ -238,12 +296,14 @@ async function handleInteraction(interaction) {
     } else if (interaction.isModalSubmit() && interaction.customId.startsWith('ticket_modal:')) {
       const type = typeById(interaction.customId.split(':')[1]);
       if (type) await createTicket(interaction, type);
+    } else if (interaction.isModalSubmit() && interaction.customId === 'ticket_close_modal') {
+      await doClose(interaction);
     } else if (interaction.isButton()) {
       const id = interaction.customId;
       if (id === 'ticket_claim') await claim(interaction);
       else if (id === 'ticket_done') await done(interaction);
       else if (id === 'ticket_close') await askClose(interaction);
-      else if (id === 'ticket_close_yes') await doClose(interaction);
+      else if (id === 'ticket_close_yes') await askCloseReason(interaction);
       else if (id === 'ticket_close_no') await interaction.update({ content: 'Oké, het ticket blijft open.', components: [] });
     }
   } catch (e) {
