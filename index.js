@@ -31,6 +31,7 @@ const client = new Client({
 const commands = [
   ...recent.commands,
   ...giveaways.commands,
+  ...tickets.commands,
   embedCommand.command,
   renew.command,
   new SlashCommandBuilder()

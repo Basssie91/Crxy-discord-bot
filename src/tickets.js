@@ -2,6 +2,7 @@ const path = require('node:path');
 const {
   Events, ChannelType, PermissionFlagsBits: P,  ActionRowBuilder, ButtonBuilder, ButtonStyle,
   ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags, AttachmentBuilder, StringSelectMenuBuilder,
+  SlashCommandBuilder,
 } = require('discord.js');
 const { EmbedBuilder } = require('./embed');
 const { sendLog } = require('./logs');
@@ -299,10 +300,68 @@ async function doClose(interaction) {
   setTimeout(() => channel.delete('Ticket gesloten').catch(() => {}), 5000);
 }
 
+// ---------- /add en /remove: iemand aan een ticket toevoegen of eruit halen ----------
+const MANAGERS = ['1057307298894196756']; // mogen /add en /remove ook gebruiken (naast de staff-rol)
+const USER_PERMS = [P.ViewChannel, P.SendMessages, P.ReadMessageHistory, P.AttachFiles, P.EmbedLinks];
+
+const commands = [
+  new SlashCommandBuilder().setName('add').setDescription('Voeg iemand toe aan dit ticket')
+    .addUserOption((o) => o.setName('lid').setDescription('Wie wil je toevoegen?').setRequired(true)).toJSON(),
+  new SlashCommandBuilder().setName('remove').setDescription('Haal iemand uit dit ticket')
+    .addUserOption((o) => o.setName('lid').setDescription('Wie wil je eruit halen?').setRequired(true)).toJSON(),
+];
+
+const canManage = (member) => member.roles.cache.has(STAFF_ROLE_ID) || MANAGERS.includes(member.id);
+// Hoe "hoog" iemand is: de eigenaar van de server is altijd het hoogst
+const rank = (member) => (member.id === member.guild.ownerId ? Infinity : member.roles.highest.position);
+
+async function addOrRemove(interaction) {
+  const add = interaction.commandName === 'add';
+  const reply = (content) => interaction.reply({ content, flags: MessageFlags.Ephemeral });
+  const info = ticketInfo(interaction.channel);
+  if (!info) return reply('❌ Dit commando werkt alleen in een ticket.');
+  if (!canManage(interaction.member)) return reply('❌ Alleen staff kan dit commando gebruiken.');
+
+  const target = interaction.options.getMember('lid');
+  if (!target) return reply('❌ Die persoon zit niet in de server.');
+  if (target.user.bot) return reply('❌ Je kunt geen bots toevoegen of eruit halen.');
+  const { channel } = interaction;
+
+  if (add) {
+    if (channel.permissionsFor(target).has(P.ViewChannel)) return reply(`${target} zit al in dit ticket.`);
+    await channel.permissionOverwrites.edit(target.id, Object.fromEntries(USER_PERMS.map((p) => [p, true])), { reason: `Toegevoegd door ${interaction.user.tag}` });
+  } else {
+    if (target.id === info.userId) return reply('❌ Je kunt degene die het ticket opende er niet uit halen. Sluit het ticket dan.');
+    if (target.id === interaction.user.id) return reply('❌ Je kunt jezelf niet uit het ticket halen.');
+    if (rank(target) > rank(interaction.member)) return reply(`❌ Je kunt ${target} er niet uit halen: die staat hoger dan jij.`);
+    if (!channel.permissionsFor(target).has(P.ViewChannel)) return reply(`${target} zit niet in dit ticket.`);
+    // Een eigen "verbod" voor dit lid gaat ook boven de staff-rol
+    await channel.permissionOverwrites.edit(target.id, { ViewChannel: false }, { reason: `Uit ticket gehaald door ${interaction.user.tag}` });
+  }
+
+  await interaction.reply({
+    content: add ? `➕ ${interaction.user} heeft ${target} toegevoegd aan dit ticket.` : `➖ ${interaction.user} heeft ${target} uit dit ticket gehaald.`,
+    allowedMentions: { users: add ? [target.id] : [] },
+  });
+  console.log(`[tickets] ${interaction.user.tag} ${add ? 'voegde' : 'haalde'} ${target.user.tag} ${add ? 'toe aan' : 'uit'} ${channel.name}`);
+
+  await sendLog(interaction.client, 'tickets', new EmbedBuilder()
+    .setColor(add ? '#57F287' : '#ED4245')
+    .setTitle(add ? '➕  Lid toegevoegd aan ticket' : '➖  Lid uit ticket gehaald')
+    .addFields(
+      { name: '👤 Lid', value: `${target} (${target.user.tag})`, inline: true },
+      { name: '🛠️ Door', value: `${interaction.user} (${interaction.user.tag})`, inline: true },
+      { name: '💬 Kanaal', value: `${channel}`, inline: true },
+    )
+    .setThumbnail(target.displayAvatarURL({ size: 128 })));
+}
+
 // ---------- Interacties afhandelen ----------
 async function handleInteraction(interaction) {
   try {
-    if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_select') {
+    if (interaction.isChatInputCommand() && ['add', 'remove'].includes(interaction.commandName)) {
+      await addOrRemove(interaction);
+    } else if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_select') {
       const type = typeById(interaction.values[0]);
       if (type) await openModal(interaction, type);
       // Menu weer leeg maken, zodat je opnieuw kunt kiezen
@@ -344,3 +403,4 @@ module.exports = (client) => {
   });
   client.on(Events.InteractionCreate, handleInteraction);
 };
+module.exports.commands = commands;
