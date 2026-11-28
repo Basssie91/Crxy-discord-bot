@@ -17,6 +17,7 @@ punten weghalen die niet goed zijn; de inzender krijgt in beide gevallen een DM.
 
 **Automatische staff-rol:** wie rol `1508113881158123623`, `1519379761737109686` of `1569373066260381747` heeft,
 krijgt automatisch de staff-rol `1506925197880590408` (gecontroleerd bij elke start en zodra iemand een rol krijgt).
+Raakt iemand de laatste van die drie rollen kwijt, dan wordt de staff-rol weggehaald.
 Vereist de **Server Members Intent** en de permissie **Rollen beheren** (bot-rol boven de staff-rol).
 
 **Ticketsysteem:** bij elke (her)start controleert de bot of het ticketpaneel (met banner en uitklapmenu)
