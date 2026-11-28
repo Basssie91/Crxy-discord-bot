@@ -1,3 +1,4 @@
+const fs = require('node:fs');
 const path = require('node:path');
 const {
   Events, ModalBuilder, LabelBuilder, TextInputBuilder, TextInputStyle, ChannelSelectMenuBuilder, ChannelType,
@@ -11,6 +12,8 @@ const { EmbedBuilder } = require('./embed');
 const ALLOWED = ['1057307298894196756', '1508113881158123623', '1519379761737109686']; // alleen deze mogen het gebruiken (gebruikers- of rol-ID)
 const BANNER_FILE = 'motion-visuals-banner.png';
 const BANNER_PATH = path.join(__dirname, '..', 'assets', BANNER_FILE);
+const LOGO_FILE = 'logo.png'; // zet het logo in assets/logo.png
+const LOGO_PATH = path.join(__dirname, '..', 'assets', LOGO_FILE);
 
 const command = new SlashCommandBuilder()
   .setName('embed')
@@ -54,12 +57,17 @@ async function sendEmbed(interaction) {
     .setTitle(title)
     .setImage(`attachment://${BANNER_FILE}`);
   if (link) embed.setURL(link);
+  const files = [new AttachmentBuilder(BANNER_PATH, { name: BANNER_FILE })];
+  if (fs.existsSync(LOGO_PATH)) { // logo rechtsboven, als het bestand er is
+    embed.setThumbnail(`attachment://${LOGO_FILE}`);
+    files.push(new AttachmentBuilder(LOGO_PATH, { name: LOGO_FILE }));
+  }
   if (description) embed.setDescription(description);
 
   const channel = await interaction.client.channels.fetch(picked.id);
   const msg = await channel.send({
     embeds: [embed],
-    files: [new AttachmentBuilder(BANNER_PATH, { name: BANNER_FILE })],
+    files,
     allowedMentions: { parse: [] },
   });
   await interaction.editReply(`✅ Embed geplaatst in ${channel}: ${msg.url}`);
