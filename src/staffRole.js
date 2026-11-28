@@ -30,14 +30,16 @@ async function removeStaff(member) {
   }
 }
 
-// Bij het opstarten: alle leden controleren
+// Bij het opstarten: alle leden controleren (staff-rol geven én weghalen)
 async function checkAll(client) {
   for (const guild of client.guilds.cache.values()) {
     if (!guild.roles.cache.has(STAFF_ROLE_ID)) continue;
     const members = await guild.members.fetch();
     const missing = members.filter(needsStaff);
+    const extra = members.filter((m) => !m.user.bot && m.roles.cache.has(STAFF_ROLE_ID) && !hasSource(m));
     for (const member of missing.values()) await giveStaff(member);
-    console.log(`[staffrol] ${guild.name}: ${missing.size} lid/leden kregen de staff-rol erbij`);
+    for (const member of extra.values()) await removeStaff(member);
+    console.log(`[staffrol] ${guild.name}: ${missing.size} kregen de staff-rol, ${extra.size} raakten hem kwijt`);
   }
 }
 
@@ -48,9 +50,7 @@ module.exports = (client) => {
   client.on(Events.GuildMemberUpdate, (oldMember, newMember) => {
     // Krijgt iemand een van de rollen: meteen de staff-rol erbij
     if (needsStaff(newMember)) return giveStaff(newMember);
-    // Raakt iemand zijn laatste van die rollen kwijt: staff-rol weghalen
-    // (alleen bij verlies, zodat staff die de rol met de hand kreeg hem houdt)
-    const lostLast = !oldMember.partial && hasSource(oldMember) && !hasSource(newMember);
-    if (lostLast && newMember.roles.cache.has(STAFF_ROLE_ID)) removeStaff(newMember);
+    // Heeft iemand de staff-rol maar geen van die rollen (meer): staff-rol weghalen
+    if (!newMember.user.bot && newMember.roles.cache.has(STAFF_ROLE_ID) && !hasSource(newMember)) removeStaff(newMember);
   });
 };
