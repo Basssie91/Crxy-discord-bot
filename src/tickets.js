@@ -18,13 +18,13 @@ const COLOR = '#FFFFFF';
 const BANNER_FILE = 'motion-visuals-banner.png';
 const BANNER_PATH = path.join(__dirname, '..', 'assets', BANNER_FILE);
 
-const TYPES = [
-  { id: 'montage-crxy', label: 'Montage Crxy.nl', emoji: '🎬', description: 'Een montage voor Crxy.nl aanvragen.' },
-  { id: 'montage-jg',   label: 'Montage Jg_0455', emoji: '🎞️', description: 'Een montage voor Jg_0455 aanvragen.' },
-  { id: 'montage-jelmer', label: 'Montage Jelmer', emoji: '🎥', description: 'Een montage voor Jelmer aanvragen.' },
-  { id: 'thumbnail',    label: 'Thumbnail',       emoji: '🖼️', description: 'Een thumbnail laten maken.' },
-  { id: 'vragen',       label: 'Vragen',          emoji: '❓', description: 'Heb je een vraag? Wij helpen je graag.' },
-  { id: 'partner',      label: 'Partner',         emoji: '🤝', description: 'Partner worden met jouw server? Vul het formulier in.' },
+const TYPES = [ // volgorde in het menu
+  { id: 'vragen',         label: 'Vragen',          emoji: '❓', description: 'Heb je een vraag? Wij helpen je graag.' },
+  { id: 'montage-crxy',   label: 'Montage Crxy.nl', emoji: '🎬', description: 'Een montage voor Crxy.nl aanvragen.' },
+  { id: 'montage-jg',     label: 'Montage Jg_0455', emoji: '🎞️', description: 'Een montage voor Jg_0455 aanvragen.' },
+  { id: 'montage-jelmer', label: 'Montage Jelmer',  emoji: '🎥', description: 'Een montage voor Jelmer aanvragen.' },
+  { id: 'thumbnail',      label: 'Thumbnail',       emoji: '🖼️', description: 'Een thumbnail laten maken.' },
+  { id: 'partner',        label: 'Partner',         emoji: '🤝', description: 'Partner worden met jouw server? Vul het formulier in.' },
 ];
 const typeById = (id) => TYPES.find((t) => t.id === id);
 
