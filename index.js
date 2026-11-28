@@ -6,6 +6,7 @@ const tickets = require('./src/tickets');
 const recent = require('./src/recent');
 const giveaways = require('./src/giveaways');
 const todo = require('./src/todo');
+const staffRole = require('./src/staffRole');
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) {
@@ -16,6 +17,7 @@ if (!token) {
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
+    GatewayIntentBits.GuildMembers, // nodig voor de automatische staff-rol (aanzetten in de Developer Portal!)
     GatewayIntentBits.GuildMessages,
     GatewayIntentBits.MessageContent, // nodig voor de to-do-list (aanzetten in de Developer Portal!)
   ],
@@ -36,6 +38,7 @@ tickets(client);
 recent(client);
 giveaways(client);
 todo(client);
+staffRole(client);
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`✅ Online als ${c.user.tag}`);
