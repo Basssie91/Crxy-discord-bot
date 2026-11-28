@@ -151,7 +151,7 @@ async function createTicket(interaction, type) {
   console.log(`[tickets] ${user.tag} opende een ${type.label} ticket`);
 
   await sendLog(interaction.client, 'tickets', new EmbedBuilder()
-    .setColor('#57F287')
+    .setColor('#010101') // zwart (#000000 ziet Discord als 'geen kleur')
     .setTitle('🎫  Ticket geopend')
     .addFields(
       { name: '🏷️ Soort', value: `${type.emoji} ${type.label}`, inline: true },
@@ -264,7 +264,7 @@ async function doClose(interaction) {
       type: typeLabel, opener: opener?.tag ?? 'Onbekend', closer: user.tag, reason,
     });
     await sendLog(interaction.client, 'tickets', new EmbedBuilder()
-      .setColor('#ED4245')
+      .setColor('#010101') // zwart (#000000 ziet Discord als 'geen kleur')
       .setTitle('🔒  Ticket gesloten')
       .addFields(
         { name: '🏷️ Soort', value: typeLabel, inline: true },
