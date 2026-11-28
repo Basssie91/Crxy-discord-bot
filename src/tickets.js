@@ -24,6 +24,7 @@ const TYPES = [
   { id: 'montage-jelmer', label: 'Montage Jelmer', emoji: '🎥', description: 'Een montage voor Jelmer aanvragen.' },
   { id: 'thumbnail',    label: 'Thumbnail',       emoji: '🖼️', description: 'Een thumbnail laten maken.' },
   { id: 'vragen',       label: 'Vragen',          emoji: '❓', description: 'Heb je een vraag? Wij helpen je graag.' },
+  { id: 'partner',      label: 'Partner',         emoji: '🤝', description: 'Partner worden met jouw server? Vul het formulier in.' },
 ];
 const typeById = (id) => TYPES.find((t) => t.id === id);
 
@@ -45,7 +46,7 @@ async function postPanel(channel) {
     .setAuthor({ name: guild.name, iconURL: guild.iconURL({ size: 128 }) ?? undefined })
     .setTitle('🎫  SUPPORT TICKETS')
     .setDescription([
-      'Wil je een montage of thumbnail aanvragen, of heb je een vraag? Kies hieronder een onderwerp in het menu.',
+      'Wil je een montage of thumbnail aanvragen, heb je een vraag of wil je partner worden? Kies hieronder een onderwerp in het menu.',
       'Je krijgt een **privé kanaal** waar alleen jij en het team bij kunnen.',
     ].join('\n'))
     .addFields({ name: '📌 Let op', value: '• Eén ticket per onderwerp tegelijk\n• Wees duidelijk en geduldig\n• Misbruik = geen tickets meer' })
@@ -366,7 +367,8 @@ async function handleInteraction(interaction) {
       await addOrRemove(interaction);
     } else if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_select') {
       const type = typeById(interaction.values[0]);
-      if (type) await openModal(interaction, type);
+      if (type?.id === 'partner') await require('./partners').openForm(interaction); // geen ticket, maar het partnerformulier
+      else if (type) await openModal(interaction, type);
       // Menu weer leeg maken, zodat je opnieuw kunt kiezen
       interaction.message.edit({ components: interaction.message.components }).catch(() => {});
     } else if (interaction.isModalSubmit() && interaction.customId.startsWith('ticket_modal:')) {
