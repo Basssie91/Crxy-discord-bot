@@ -194,9 +194,23 @@ async function claim(interaction) {
   if (!isTeam(interaction.member)) {
     return interaction.reply({ content: '❌ Alleen staff kan een ticket oppakken.', flags: MessageFlags.Ephemeral });
   }
-  await interaction.update({ components: updateButton(interaction.message, 'ticket_claim', `Opgepakt door ${interaction.member.displayName}`) });
+  // Ticketbericht oranje maken
+  const embeds = interaction.message.embeds.map((e, i) => (i === 0 ? new EmbedBuilder(e.toJSON()).setColor('#E67E22') : e));
+  await interaction.update({ embeds, components: updateButton(interaction.message, 'ticket_claim', `Opgepakt door ${interaction.member.displayName}`) });
   if (!interaction.channel.name.startsWith('✅')) setStatusIcon(interaction.channel, '⏳', 'Ticket opgepakt');
   await interaction.channel.send(`⏳ ${interaction.user} heeft dit ticket opgepakt en helpt je verder.`);
+
+  // Log in het ticket-logkanaal
+  const info = ticketInfo(interaction.channel);
+  await sendLog(interaction.client, 'tickets', new EmbedBuilder()
+    .setColor('#E67E22') // oranje
+    .setTitle('⏳  Ticket opgepakt')
+    .addFields(
+      { name: '🏷️ Soort', value: info.type ? `${info.type.emoji} ${info.type.label}` : 'Onbekend', inline: true },
+      { name: '👤 Geopend door', value: `<@${info.userId}>`, inline: true },
+      { name: '🙋 Opgepakt door', value: `${interaction.user} (${interaction.user.tag})`, inline: true },
+      { name: '💬 Kanaal', value: `${interaction.channel}`, inline: true },
+    ));
 }
 
 async function done(interaction) {
