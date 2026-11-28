@@ -113,7 +113,7 @@ for (const sig of ['SIGTERM', 'SIGINT']) {
 
 client.login(token).catch((err) => {
   if (/disallowed intents/i.test(err.message)) {
-    console.error('Inloggen mislukt: zet in de Developer Portal bij Bot -> Privileged Gateway Intents de "Message Content Intent" aan.');
+    console.error('Inloggen mislukt: zet in de Developer Portal bij Bot -> Privileged Gateway Intents de "Server Members Intent" en de "Message Content Intent" aan.');
   } else if (/invalid token/i.test(err.message) || err.code === 'TokenInvalid') {
     console.error('Inloggen mislukt: je DISCORD_TOKEN is ongeldig.');
   } else {
