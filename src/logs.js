@@ -19,12 +19,14 @@ const BANNER_PATH = path.join(__dirname, '..', 'assets', BANNER_FILE);
  * @param {import('discord.js').Client} client
  * @param {keyof LOG_CHANNELS} kind
  * @param {import('discord.js').EmbedBuilder} embed
- * @param {{ content?: string, roles?: string[], files?: AttachmentBuilder[] }} [extra]
+ * @param {{ content?: string, roles?: string[], files?: AttachmentBuilder[], at?: number, missed?: string }} [extra]
+ *   at: tijdstip waarop het echt gebeurde; missed: uitleg als het gebeurde terwijl de bot offline was
  */
 async function sendLog(client, kind, embed, extra = {}) {
   try {
     const channel = await client.channels.fetch(LOG_CHANNELS[kind]);
-    embed.setImage(`attachment://${BANNER_FILE}`).setTimestamp();
+    embed.setImage(`attachment://${BANNER_FILE}`).setTimestamp(extra.at ?? Date.now());
+    if (extra.missed) embed.addFields({ name: '📴 Gemist', value: extra.missed });
     await channel.send({
       content: extra.content,
       embeds: [embed],

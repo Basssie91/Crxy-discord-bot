@@ -16,3 +16,6 @@ out/
 npm-debug.log*
 .DS_Store
 Thumbs.db
+
+# Opslag van de bot (giveaways, to-do, logs)
+data/

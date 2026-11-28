@@ -83,25 +83,46 @@ async function refreshPanel(client) {
 }
 
 // ---------- Nieuwe zin in het kanaal ----------
-async function onMessage(message) {
-  if (message.channelId !== TODO_CHANNEL_ID || message.author.bot || message.system) return;
+// Zin opslaan en het bericht weghalen. Geeft true terug als hij op de lijst kwam.
+async function addFromMessage(message) {
   const text = message.content.trim().replace(/\s+/g, ' ');
   await message.delete().catch(() => null);
-  if (!text) return;
+  if (!text) return false;
 
   if (text.length > MAX_LENGTH) {
     const warn = await message.channel.send(`❌ ${message.author}, je punt is te lang (max. ${MAX_LENGTH} tekens).`);
     setTimeout(() => warn.delete().catch(() => null), 6000);
-    return;
+    return false;
   }
 
-  state.items.push({ id: randomUUID().slice(0, 8), text, userId: message.author.id, createdAt: Date.now() });
+  state.items.push({ id: randomUUID().slice(0, 8), text, userId: message.author.id, createdAt: message.createdTimestamp });
   save();
+  console.log(`[todo] ${message.author.tag} voegde toe: ${text}`);
+  return true;
+}
+
+async function onMessage(message) {
+  if (message.channelId !== TODO_CHANNEL_ID || message.author.bot || message.system) return;
+  if (!(await addFromMessage(message))) return;
   await refreshPanel(message.client);
 
   const ok = await message.channel.send({ content: `✅ ${message.author}, je punt staat op de lijst.`, allowedMentions: { users: [message.author.id] } });
   setTimeout(() => ok.delete().catch(() => null), 5000);
-  console.log(`[todo] ${message.author.tag} voegde toe: ${text}`);
+}
+
+// Bij het opstarten: zinnen die getypt zijn terwijl de bot offline was alsnog toevoegen
+async function catchUp(client) {
+  const channel = await client.channels.fetch(TODO_CHANNEL_ID);
+  const recent = await channel.messages.fetch({ limit: 100 });
+  const missed = [...recent.filter((m) => !m.author.bot && !m.system).values()]
+    .sort((a, b) => a.createdTimestamp - b.createdTimestamp);
+  let added = 0;
+  for (const m of missed) if (await addFromMessage(m)) added++;
+  if (added) {
+    const note = await channel.send(`✅ ${added} punt(en) die getypt zijn terwijl de bot offline was, staan nu op de lijst.`);
+    setTimeout(() => note.delete().catch(() => null), 10000);
+    console.log(`[todo] ${added} gemiste punt(en) toegevoegd`);
+  }
 }
 
 // ---------- "Toegevoegd" of "Verwijderen" gekozen ----------
@@ -143,7 +164,8 @@ async function onChoose(interaction) {
 }
 
 module.exports = (client) => {
-  client.once(Events.ClientReady, () => {
+  client.once(Events.ClientReady, async () => {
+    await catchUp(client).catch((e) => console.warn('[todo] Kon gemiste punten niet ophalen:', e.message));
     refreshPanel(client).catch((e) => console.warn('[todo] Kon to-do-list niet plaatsen:', e.message));
   });
   client.on(Events.MessageCreate, (m) => onMessage(m).catch((e) => console.error('[todo]', e)));
