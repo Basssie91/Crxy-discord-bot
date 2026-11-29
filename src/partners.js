@@ -18,6 +18,21 @@ const BANNER_FILE = 'motion-visuals-banner.png';
 const BANNER_PATH = path.join(__dirname, '..', 'assets', BANNER_FILE);
 const FILE = path.join(__dirname, '..', 'data', 'partners.json');
 
+// Dit bericht moet de partner in zijn eigen partnerkanaal zetten
+const PARTNER_TEXT = `Wij zijn Motion Visuals™, een actieve FiveM Montage Community die zich volledig richt op hoge qualiteit montages, cinematic clips voor verschillende FiveM servers.
+
+✅ Professionele montages & cinematic edits
+
+✅ Snelle levering & goede kwaliteit
+
+✅ Actieve community met editors & creators
+
+✅ Regelmatig giveaway's en drops
+
+Link: https://discord.gg/qZnDp8fMv6
+
+Motion Visuals™`;
+
 const load = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return { requests: {} }; } };
 const save = (d) => { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, JSON.stringify(d, null, 2)); };
 
@@ -160,13 +175,20 @@ async function accept(interaction, reqId) {
   await finishRequestMessage(interaction, req, true);
 
   const user = await interaction.client.users.fetch(req.userId).catch(() => null);
-  await user?.send({
+  const dmFailed = () => console.log(`[partners] Kon ${req.userId} geen DM sturen`);
+  const sent = await user?.send({
     embeds: [new EmbedBuilder().setColor('#57F287')
-      .setTitle(`🎉 Je partneraanvraag bij ${interaction.guild.name} is goedgekeurd!`)
-      .setDescription(`**${req.name}** staat nu bij onze partners: ${post.url}\nBedankt en welkom als partner! 🤝`)
+      .setTitle('🎉 Gefeliciteerd, je bent partner!')
+      .setDescription([
+        `Je partneraanvraag bij **${interaction.guild.name}** is goedgekeurd. **${req.name}** staat nu bij onze partners: ${post.url}`,
+        '',
+        '**Nu verwachten wij dat jij onderstaand bericht in jouw partnerkanaal zet.** 👇',
+      ].join('\n'))
       .setImage(`attachment://${BANNER_FILE}`)],
     files: [banner()],
-  }).catch(() => console.log(`[partners] Kon ${req.userId} geen DM sturen`));
+  }).catch(dmFailed);
+  // Het partnerbericht los, als gewone tekst, zodat het makkelijk te kopiëren is
+  if (sent) await user.send(PARTNER_TEXT).catch(dmFailed);
   console.log(`[partners] ${req.name} goedgekeurd door ${interaction.user.tag}`);
 }
 
