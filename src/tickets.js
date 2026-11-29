@@ -18,13 +18,21 @@ const COLOR = '#FFFFFF';
 const BANNER_FILE = 'motion-visuals-banner.png';
 const BANNER_PATH = path.join(__dirname, '..', 'assets', BANNER_FILE);
 
-const TYPES = [ // volgorde in het menu
+// Alle soorten tickets (de ID staat in het kanaal, dus niet zomaar veranderen)
+const TYPES = [
   { id: 'vragen',         label: 'Vragen',          emoji: '❓', description: 'Heb je een vraag? Wij helpen je graag.' },
-  { id: 'montage-crxy',   label: 'Montage Crxy.nl', emoji: '🎬', description: 'Een montage voor Crxy.nl aanvragen.' },
-  { id: 'montage-jg',     label: 'Montage Jg_0455', emoji: '🎞️', description: 'Een montage voor Jg_0455 aanvragen.' },
-  { id: 'montage-jelmer', label: 'Montage Jelmer',  emoji: '🎥', description: 'Een montage voor Jelmer aanvragen.' },
+  { id: 'montage-crxy',   label: 'Montage Crxy.nl', emoji: '🎬', description: 'Een montage voor Crxy.nl aanvragen.', short: 'Crxy.nl' },
+  { id: 'montage-jg',     label: 'Montage Jg_0455', emoji: '🎞️', description: 'Een montage voor Jg_0455 aanvragen.', short: 'Jg_0455' },
+  { id: 'montage-jelmer', label: 'Montage Jelmer',  emoji: '🎥', description: 'Een montage voor Jelmer aanvragen.', short: 'Jelmer' },
   { id: 'thumbnail',      label: 'Thumbnail',       emoji: '🖼️', description: 'Een thumbnail laten maken.' },
   { id: 'partner',        label: 'Partner',         emoji: '🤝', description: 'Partner worden met jouw server? Vul het formulier in.' },
+];
+const MONTAGES = TYPES.filter((t) => t.id.startsWith('montage-'));
+// Wat er in het ticketmenu staat (volgorde). "Montage" vraagt daarna voor wie.
+const MENU = [
+  TYPES[0],
+  { id: 'montage', label: 'Montage', emoji: '🎬', description: 'Een montage aanvragen voor Crxy.nl, Jg_0455 of Jelmer.' },
+  ...TYPES.filter((t) => ['thumbnail', 'partner'].includes(t.id)),
 ];
 const typeById = (id) => TYPES.find((t) => t.id === id);
 
@@ -57,7 +65,7 @@ async function postPanel(channel) {
     new StringSelectMenuBuilder()
       .setCustomId('ticket_select')
       .setPlaceholder('🎫 Kies een onderwerp…')
-      .addOptions(TYPES.map((t) => ({ label: t.label, value: t.id, description: t.description, emoji: t.emoji }))),
+      .addOptions(MENU.map((t) => ({ label: t.label, value: t.id, description: t.description, emoji: t.emoji }))),
   );
 
   const payload = {
@@ -366,11 +374,25 @@ async function handleInteraction(interaction) {
     if (interaction.isChatInputCommand() && ['add', 'remove'].includes(interaction.commandName)) {
       await addOrRemove(interaction);
     } else if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_select') {
-      const type = typeById(interaction.values[0]);
-      if (type?.id === 'partner') await require('./partners').openForm(interaction); // geen ticket, maar het partnerformulier
+      const choice = interaction.values[0];
+      const type = typeById(choice);
+      if (choice === 'montage') {
+        // Eerst kiezen voor wie de montage is
+        await interaction.reply({
+          content: '🎬 Voor wie wil je een montage aanvragen?',
+          components: [new ActionRowBuilder().addComponents(new StringSelectMenuBuilder()
+            .setCustomId('ticket_montage')
+            .setPlaceholder('Kies voor wie…')
+            .addOptions(MONTAGES.map((t) => ({ label: t.short, value: t.id, description: t.description, emoji: t.emoji }))))],
+          flags: MessageFlags.Ephemeral,
+        });
+      } else if (type?.id === 'partner') await require('./partners').openForm(interaction); // geen ticket, maar het partnerformulier
       else if (type) await openModal(interaction, type);
       // Menu weer leeg maken, zodat je opnieuw kunt kiezen
       interaction.message.edit({ components: interaction.message.components }).catch(() => {});
+    } else if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_montage') {
+      const type = MONTAGES.find((t) => t.id === interaction.values[0]);
+      if (type) await openModal(interaction, type);
     } else if (interaction.isModalSubmit() && interaction.customId.startsWith('ticket_modal:')) {
       const type = typeById(interaction.customId.split(':')[1]);
       if (type) await createTicket(interaction, type);
