@@ -11,6 +11,7 @@ const serverLogs = require('./src/serverLogs');
 const embedCommand = require('./src/embedCommand');
 const renew = require('./src/renew');
 const partners = require('./src/partners');
+const autoRole = require('./src/autoRole');
 
 const token = process.env.DISCORD_TOKEN;
 if (!token) {
@@ -51,6 +52,7 @@ serverLogs(client);
 embedCommand(client);
 renew(client);
 partners(client);
+autoRole(client);
 
 client.once(Events.ClientReady, async (c) => {
   console.log(`✅ Online als ${c.user.tag}`);
