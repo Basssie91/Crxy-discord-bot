@@ -304,7 +304,7 @@ async function doClose(interaction) {
         { name: '📄 Kanaal', value: channel.name, inline: true },
         { name: '📝 Reden van sluiten', value: reason.slice(0, 1024) },
       )
-      .setFooter({ text: 'Open het transcript-bestand in je browser om het hele gesprek te lezen.' }), {
+      .setDescription('📄 **Wil je het transcript lezen?** Download het hier ⬇️\nOpen het bestand daarna in je browser om het hele gesprek te lezen.'), {
       files: [new AttachmentBuilder(Buffer.from(html, 'utf8'), { name: `transcript-${channel.name}.html` })],
     });
   } catch (e) {
