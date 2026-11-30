@@ -307,6 +307,23 @@ async function doClose(interaction) {
       .setDescription('📄 **Wil je het transcript lezen?** Download het hier ⬇️\nOpen het bestand daarna in je browser om het hele gesprek te lezen.'), {
       files: [new AttachmentBuilder(Buffer.from(html, 'utf8'), { name: `transcript-${channel.name}.html` })],
     });
+
+    // Ook de opener een DM sturen met het transcript
+    await opener?.send({
+      embeds: [new EmbedBuilder()
+        .setColor('#010101')
+        .setTitle('🔒  Je ticket is gesloten')
+        .setDescription([
+          `Je ticket **${typeLabel}** in **${channel.guild.name}** is gesloten door ${user}.`,
+          `**Reden:** ${reason.slice(0, 500)}`,
+          '',
+          '📄 **Wil je het transcript lezen?** Download het hier ⬇️',
+          'Open het bestand daarna in je browser om het hele gesprek te lezen.',
+        ].join('\n'))
+        .setFooter({ text: channel.guild.name })
+        .setTimestamp()],
+      files: [new AttachmentBuilder(Buffer.from(html, 'utf8'), { name: `transcript-${channel.name}.html` })],
+    }).catch(() => console.log(`[tickets] Kon ${opener.tag} geen transcript-DM sturen (DM's staan uit)`));
   } catch (e) {
     console.warn('[tickets] Kon transcript niet maken:', e.message);
   }
