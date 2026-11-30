@@ -7,6 +7,8 @@ const {
 const { EmbedBuilder } = require('./embed');
 const { sendLog } = require('./logs');
 const { buildTranscript } = require('./transcript');
+const fs = require('node:fs');
+const { randomUUID } = require('node:crypto');
 
 // ============================================================
 //  TICKET-INSTELLINGEN
@@ -177,6 +179,44 @@ async function createTicket(interaction, type) {
   });
 }
 
+// ---------- Transcripts: opgeslagen, met een downloadknop ----------
+const TRANSCRIPT_DIR = path.join(__dirname, '..', 'data', 'transcripts');
+const TRANSCRIPT_KEEP = 90 * 24 * 60 * 60 * 1000; // na 90 dagen opruimen
+
+function saveTranscript(html, name, openerId) {
+  const id = randomUUID().slice(0, 12);
+  fs.mkdirSync(TRANSCRIPT_DIR, { recursive: true });
+  fs.writeFileSync(path.join(TRANSCRIPT_DIR, `${id}.html`), html);
+  fs.writeFileSync(path.join(TRANSCRIPT_DIR, `${id}.json`), JSON.stringify({ name, openerId }));
+  return id;
+}
+const downloadRow = (id) => new ActionRowBuilder().addComponents(
+  new ButtonBuilder().setCustomId(`transcript_dl:${id}`).setLabel('Download transcript').setEmoji('📄').setStyle(ButtonStyle.Primary),
+);
+function cleanTranscripts() {
+  try {
+    for (const f of fs.readdirSync(TRANSCRIPT_DIR)) {
+      const file = path.join(TRANSCRIPT_DIR, f);
+      if (Date.now() - fs.statSync(file).mtimeMs > TRANSCRIPT_KEEP) fs.unlinkSync(file);
+    }
+  } catch { /* map bestaat nog niet */ }
+}
+
+async function sendTranscript(interaction) {
+  const id = interaction.customId.split(':')[1].replace(/[^a-z0-9-]/gi, '');
+  let meta;
+  try { meta = JSON.parse(fs.readFileSync(path.join(TRANSCRIPT_DIR, `${id}.json`), 'utf8')); } catch { meta = null; }
+  const ephemeral = interaction.inGuild() ? { flags: MessageFlags.Ephemeral } : {};
+  if (!meta) return interaction.reply({ content: '❌ Dit transcript is niet meer beschikbaar.', ...ephemeral });
+  const allowed = interaction.user.id === meta.openerId || (interaction.inGuild() && isTeam(interaction.member));
+  if (!allowed) return interaction.reply({ content: '❌ Je mag dit transcript niet downloaden.', ...ephemeral });
+  await interaction.reply({
+    content: '📄 Hier is je transcript. Open het bestand in je browser om het gesprek te lezen.',
+    files: [new AttachmentBuilder(path.join(TRANSCRIPT_DIR, `${id}.html`), { name: `transcript-${meta.name}.html` })],
+    ...ephemeral,
+  });
+}
+
 // ---------- Helpers ----------
 function ticketInfo(channel) {
   const m = channel?.topic?.match(/ticket:([a-z0-9-]+):(\d+)/);
@@ -292,6 +332,7 @@ async function doClose(interaction) {
     const { html, count } = await buildTranscript(channel, {
       type: typeLabel, opener: opener?.tag ?? 'Onbekend', closer: user.tag, reason,
     });
+    const transcriptId = saveTranscript(html, channel.name, info?.userId);
     await sendLog(interaction.client, 'tickets', new EmbedBuilder()
       .setColor('#010101') // zwart (#000000 ziet Discord als 'geen kleur')
       .setTitle('🔒  Ticket gesloten')
@@ -304,8 +345,8 @@ async function doClose(interaction) {
         { name: '📄 Kanaal', value: channel.name, inline: true },
         { name: '📝 Reden van sluiten', value: reason.slice(0, 1024) },
       )
-      .setDescription('📄 **Wil je het transcript lezen?** Download het hier ⬇️\nOpen het bestand daarna in je browser om het hele gesprek te lezen.'), {
-      files: [new AttachmentBuilder(Buffer.from(html, 'utf8'), { name: `transcript-${channel.name}.html` })],
+      .setDescription('📄 **Wil je het transcript lezen?** Download het hier ⬇️'), {
+      components: [downloadRow(transcriptId)],
     });
 
     // Ook de opener een DM sturen met het transcript
@@ -318,11 +359,10 @@ async function doClose(interaction) {
           `**Reden:** ${reason.slice(0, 500)}`,
           '',
           '📄 **Wil je het transcript lezen?** Download het hier ⬇️',
-          'Open het bestand daarna in je browser om het hele gesprek te lezen.',
         ].join('\n'))
         .setFooter({ text: channel.guild.name })
         .setTimestamp()],
-      files: [new AttachmentBuilder(Buffer.from(html, 'utf8'), { name: `transcript-${channel.name}.html` })],
+      components: [downloadRow(transcriptId)],
     }).catch(() => console.log(`[tickets] Kon ${opener.tag} geen transcript-DM sturen (DM's staan uit)`));
   } catch (e) {
     console.warn('[tickets] Kon transcript niet maken:', e.message);
@@ -420,6 +460,8 @@ async function handleInteraction(interaction) {
       if (type) await createTicket(interaction, type);
     } else if (interaction.isModalSubmit() && interaction.customId === 'ticket_close_modal') {
       await doClose(interaction);
+    } else if (interaction.isButton() && interaction.customId.startsWith('transcript_dl:')) {
+      await sendTranscript(interaction);
     } else if (interaction.isButton()) {
       const id = interaction.customId;
       if (id === 'ticket_claim') await claim(interaction);
@@ -441,6 +483,7 @@ async function handleInteraction(interaction) {
 module.exports = (client) => {
   // Bij elke (her)start: controleren of het ticketpaneel er nog staat. Zo niet, opnieuw plaatsen.
   client.once(Events.ClientReady, async () => {
+    cleanTranscripts();
     try {
       const channel = await client.channels.fetch(PANEL_CHANNEL_ID);
       await getCategory(channel.guild).catch((e) => console.warn(`[tickets] ${e.message}`));
