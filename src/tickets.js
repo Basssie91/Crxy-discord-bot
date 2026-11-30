@@ -166,10 +166,15 @@ async function createTicket(interaction, type) {
     .addFields(
       { name: '🏷️ Soort', value: `${type.emoji} ${type.label}`, inline: true },
       { name: '👤 Geopend door', value: `${user} (${user.tag})`, inline: true },
-      { name: '💬 Kanaal', value: `${channel}`, inline: true },
+      { name: '💬 Kanaal', value: `[#${channel.name}](${channel.url})`, inline: true },
       { name: '📝 Onderwerp', value: reason.slice(0, 1024) },
     )
-    .setThumbnail(user.displayAvatarURL({ size: 128 })));
+    .setThumbnail(user.displayAvatarURL({ size: 128 })), {
+    // Knop met de link naar het ticket
+    components: [new ActionRowBuilder().addComponents(
+      new ButtonBuilder().setLabel('Naar ticket').setEmoji('🎫').setStyle(ButtonStyle.Link).setURL(channel.url),
+    )],
+  });
 }
 
 // ---------- Helpers ----------

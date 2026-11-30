@@ -19,7 +19,7 @@ const BANNER_PATH = path.join(__dirname, '..', 'assets', BANNER_FILE);
  * @param {import('discord.js').Client} client
  * @param {keyof LOG_CHANNELS} kind
  * @param {import('discord.js').EmbedBuilder} embed
- * @param {{ content?: string, roles?: string[], files?: AttachmentBuilder[], at?: number, missed?: string }} [extra]
+ * @param {{ content?: string, roles?: string[], files?: AttachmentBuilder[], components?: object[], at?: number, missed?: string }} [extra]
  *   at: tijdstip waarop het echt gebeurde; missed: uitleg als het gebeurde terwijl de bot offline was
  */
 async function sendLog(client, kind, embed, extra = {}) {
@@ -31,6 +31,7 @@ async function sendLog(client, kind, embed, extra = {}) {
       content: extra.content,
       embeds: [embed],
       files: [new AttachmentBuilder(BANNER_PATH, { name: BANNER_FILE }), ...(extra.files ?? [])],
+      components: extra.components ?? [],
       allowedMentions: { parse: [], roles: extra.roles ?? [] },
     });
   } catch (e) {
