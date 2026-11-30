@@ -184,15 +184,42 @@ const TRANSCRIPT_DIR = path.join(__dirname, '..', 'data', 'transcripts');
 const TRANSCRIPT_KEEP = 90 * 24 * 60 * 60 * 1000; // na 90 dagen opruimen
 
 function saveTranscript(html, name, openerId) {
-  const id = randomUUID().slice(0, 12);
+  const id = randomUUID().replace(/-/g, '').slice(0, 24); // lang genoeg om niet te raden
   fs.mkdirSync(TRANSCRIPT_DIR, { recursive: true });
   fs.writeFileSync(path.join(TRANSCRIPT_DIR, `${id}.html`), html);
   fs.writeFileSync(path.join(TRANSCRIPT_DIR, `${id}.json`), JSON.stringify({ name, openerId }));
   return id;
 }
+// Is er een publiek webadres (TRANSCRIPT_URL, bijv. https://jouwadres.nl), dan wordt het een linkknop die
+// meteen downloadt in de browser. Anders een gewone knop waarmee de bot het bestand terugstuurt.
+const PUBLIC_URL = (process.env.TRANSCRIPT_URL || '').replace(/\/+$/, '');
 const downloadRow = (id) => new ActionRowBuilder().addComponents(
-  new ButtonBuilder().setCustomId(`transcript_dl:${id}`).setLabel('Download transcript').setEmoji('📄').setStyle(ButtonStyle.Primary),
+  PUBLIC_URL
+    ? new ButtonBuilder().setLabel('Download transcript').setEmoji('📄').setStyle(ButtonStyle.Link).setURL(`${PUBLIC_URL}/transcript/${id}`)
+    : new ButtonBuilder().setCustomId(`transcript_dl:${id}`).setLabel('Download transcript').setEmoji('📄').setStyle(ButtonStyle.Primary),
 );
+
+// Kleine webserver: /transcript/<id> geeft het bestand als download
+function startTranscriptServer() {
+  const port = Number(process.env.TRANSCRIPT_PORT || process.env.SERVER_PORT || process.env.PORT);
+  if (!PUBLIC_URL || !port) return;
+  require('node:http').createServer((req, res) => {
+    const m = req.url?.match(/^\/transcript\/([a-z0-9-]{8,40})(?:\?.*)?$/i);
+    const file = m && path.join(TRANSCRIPT_DIR, `${m[1]}.html`);
+    let body; let name = 'transcript';
+    try {
+      body = fs.readFileSync(file);
+      name = JSON.parse(fs.readFileSync(path.join(TRANSCRIPT_DIR, `${m[1]}.json`), 'utf8')).name;
+    } catch { body = null; }
+    if (!body) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('Transcript niet gevonden of verlopen.'); }
+    res.writeHead(200, {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Disposition': `attachment; filename="transcript-${name.replace(/[^\w.-]/g, '_')}.html"`,
+      'X-Content-Type-Options': 'nosniff',
+    });
+    res.end(body);
+  }).on('error', (e) => console.warn('[tickets] Transcript-webserver mislukt:', e.message)).listen(port, () => console.log(`[tickets] Transcript-webserver op poort ${port} (${PUBLIC_URL})`));
+}
 function cleanTranscripts() {
   try {
     for (const f of fs.readdirSync(TRANSCRIPT_DIR)) {
@@ -484,6 +511,7 @@ module.exports = (client) => {
   // Bij elke (her)start: controleren of het ticketpaneel er nog staat. Zo niet, opnieuw plaatsen.
   client.once(Events.ClientReady, async () => {
     cleanTranscripts();
+    startTranscriptServer();
     try {
       const channel = await client.channels.fetch(PANEL_CHANNEL_ID);
       await getCategory(channel.guild).catch((e) => console.warn(`[tickets] ${e.message}`));
