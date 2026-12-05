@@ -94,23 +94,24 @@ async function onChannelAudit(entry, guild, executor, extra) {
   const live = guild.channels.cache.get(entry.targetId);
   const nameCh = changeOf(entry, 'name');
   const name = live?.name ?? nameCh?.new ?? nameCh?.old ?? 'onbekend';
-  const channelText = live ? `${live} (\`${live.name}\`)` : `\`${name}\``;
+  const channelText = live ? `${live}` : `\`${name}\``;
   const embed = new EmbedBuilder().setFooter({ text: `Kanaal-ID: ${entry.targetId}` });
-  const door = { name: '🛠️ Door', value: who(executor, entry.executorId), inline: true };
+  const doorLine = `🛠️ **Door:** ${who(executor, entry.executorId)}`;
+  // Info staat onder elkaar in de beschrijving: overzichtelijker dan naast elkaar
+  const describe = (...lines) => embed.setDescription(lines.filter(Boolean).join('\n'));
+  const field = (name_, value) => ({ name: name_, value: value || '-' });
 
   switch (entry.action) {
     case AuditLogEvent.ChannelCreate: {
       const type = changeOf(entry, 'type')?.new;
-      embed.setColor('#57F287').setTitle('📁  Kanaal aangemaakt')
-        .addFields({ name: '📌 Kanaal', value: channelText, inline: true }, door);
-      if (type !== undefined) embed.addFields({ name: '🧩 Type', value: typeName(type), inline: true });
+      embed.setColor('#57F287').setTitle('📁  Kanaal aangemaakt');
+      describe(`📌 **Kanaal:** ${channelText}`, type !== undefined && `🧩 **Type:** ${typeName(type)}`, doorLine);
       break;
     }
     case AuditLogEvent.ChannelDelete: {
       const type = changeOf(entry, 'type')?.old;
-      embed.setColor('#ED4245').setTitle('🗑️  Kanaal verwijderd')
-        .addFields({ name: '📌 Kanaal', value: `\`${name}\``, inline: true }, door);
-      if (type !== undefined) embed.addFields({ name: '🧩 Type', value: typeName(type), inline: true });
+      embed.setColor('#ED4245').setTitle('🗑️  Kanaal verwijderd');
+      describe(`📌 **Kanaal:** \`${name}\``, type !== undefined && `🧩 **Type:** ${typeName(type)}`, doorLine);
       break;
     }
     case AuditLogEvent.ChannelUpdate: {
@@ -122,45 +123,40 @@ async function onChannelAudit(entry, guild, executor, extra) {
         const fmt = (v) => {
           if (v === undefined || v === null || v === '') return '-';
           if (c.key === 'parent_id') return `<#${v}>`;
-          return `${v}`.slice(0, 300);
+          return `\`${v}\``.slice(0, 300);
         };
-        return { name: `✏️ ${labels[c.key]}`, value: `${fmt(c.old)} ➜ ${fmt(c.new)}` };
+        return field(`✏️ ${labels[c.key]}`, `Was: ${fmt(c.old)}\nNu: ${fmt(c.new)}`);
       });
       if (!fields.length) return; // alleen positie e.d.: negeren
-      embed.setColor('#5865F2').setTitle('🔧  Kanaal aangepast')
-        .addFields({ name: '📌 Kanaal', value: channelText, inline: true }, door, ...fields);
+      embed.setColor('#5865F2').setTitle('🔧  Kanaal aangepast').addFields(fields);
+      describe(`📌 **Kanaal:** ${channelText}`, doorLine);
       break;
     }
     default: {
       // Machtigingen (overwrites): entry.extra is de rol of het lid
       const ex = entry.extra;
       const isRole = ex?.type === 0 || ex?.constructor?.name === 'Role' || ex?.permissions !== undefined;
-      const subject = ex?.id ? (isRole ? `<@&${ex.id}>` : `<@${ex.id}>`) : 'Onbekend';
+      const subject = !ex?.id ? 'Onbekend' : ex.id === guild.id ? '`@everyone`' : isRole ? `<@&${ex.id}>` : `<@${ex.id}>`;
       const title = {
         [AuditLogEvent.ChannelOverwriteCreate]: '🔐  Machtiging toegevoegd',
         [AuditLogEvent.ChannelOverwriteUpdate]: '🔐  Machtiging aangepast',
         [AuditLogEvent.ChannelOverwriteDelete]: '🔐  Machtiging verwijderd',
       }[entry.action];
-      embed.setColor(entry.action === AuditLogEvent.ChannelOverwriteDelete ? '#ED4245' : '#E67E22').setTitle(title)
-        .addFields({ name: '📌 Kanaal', value: channelText, inline: true }, { name: '👤 Voor', value: subject, inline: true }, door);
-      const allow = changeOf(entry, 'allow');
-      const deny = changeOf(entry, 'deny');
-      const was = (c) => c?.old;
-      if (allow) {
-        const before = BigInt(was(allow) ?? 0); const after = BigInt(allow.new ?? 0);
+      embed.setColor(entry.action === AuditLogEvent.ChannelOverwriteDelete ? '#ED4245' : '#E67E22').setTitle(title);
+      describe(`📌 **Kanaal:** ${channelText}`, `👤 **Voor:** ${subject}`, doorLine);
+      const diff = (key, addLabel, removeLabel) => {
+        const c = changeOf(entry, key);
+        if (!c) return;
+        const before = BigInt(c.old ?? 0); const after = BigInt(c.new ?? 0);
         const added = after & ~before; const removed = before & ~after;
-        if (added) embed.addFields({ name: '✅ Nu toegestaan', value: permList(added) });
-        if (removed) embed.addFields({ name: '↩️ Niet meer toegestaan', value: permList(removed) });
-      }
-      if (deny) {
-        const before = BigInt(was(deny) ?? 0); const after = BigInt(deny.new ?? 0);
-        const added = after & ~before; const removed = before & ~after;
-        if (added) embed.addFields({ name: '⛔ Nu geweigerd', value: permList(added) });
-        if (removed) embed.addFields({ name: '↩️ Niet meer geweigerd', value: permList(removed) });
-      }
+        if (added) embed.addFields(field(addLabel, permList(added)));
+        if (removed) embed.addFields(field(removeLabel, permList(removed)));
+      };
+      diff('allow', '✅ Nu toegestaan', '↩️ Niet meer toegestaan');
+      diff('deny', '⛔ Nu geweigerd', '↩️ Niet meer geweigerd');
     }
   }
-  if (entry.reason) embed.addFields({ name: '📝 Reden', value: entry.reason.slice(0, 1024) });
+  if (entry.reason) embed.addFields(field('📝 Reden', entry.reason.slice(0, 1024)));
   return sendLog(client, 'channels', embed, extra);
 }
 
