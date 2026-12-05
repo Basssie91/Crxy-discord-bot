@@ -331,7 +331,10 @@ async function doClose(interaction) {
   const closing = { content: '🔒 Ticket wordt gesloten...', components: [] };
   if (interaction.isFromMessage?.()) await interaction.update(closing);
   else await interaction.reply({ ...closing, flags: MessageFlags.Ephemeral });
+  await closeTicket(interaction.client, channel, user, reason);
+}
 
+async function closeTicket(client, channel, user, reason) {
   await channel.send({
     embeds: [new EmbedBuilder().setColor('#ED4245').setDescription(`🔒 Ticket gesloten door ${user}.\n**Reden:** ${reason}\n\nHet kanaal wordt over 5 seconden verwijderd.`)],
     allowedMentions: { parse: [] },
@@ -341,12 +344,12 @@ async function doClose(interaction) {
   // Transcript maken en naar het ticket-logkanaal sturen
   try {
     const info = ticketInfo(channel);
-    const opener = info ? await interaction.client.users.fetch(info.userId).catch(() => null) : null;
+    const opener = info ? await client.users.fetch(info.userId).catch(() => null) : null;
     const typeLabel = info?.type ? `${info.type.emoji} ${info.type.label}` : 'Onbekend';
     const { html, count } = await buildTranscript(channel, {
       type: typeLabel, opener: opener?.tag ?? 'Onbekend', closer: user.tag, reason,
     });
-    await sendLog(interaction.client, 'tickets', new EmbedBuilder()
+    await sendLog(client, 'tickets', new EmbedBuilder()
       .setColor('#010101') // zwart (#000000 ziet Discord als 'geen kleur')
       .setTitle('🔒  Ticket gesloten')
       .addFields(
@@ -446,6 +449,34 @@ async function addOrRemove(interaction) {
     .setThumbnail(target.displayAvatarURL({ size: 128 })));
 }
 
+
+// ---------- Staff taggen zonder staff-rol: 1x niks, 2x waarschuwing, 3x ticket dicht ----------
+const tagCounts = new Map(); // kanaal-ID -> { gebruikers-ID: aantal }
+const TAG_REASON = 'Te vaak getagged';
+
+async function onTicketMessage(message) {
+  if (message.author.bot || !message.guild || message.channel.parentId !== CATEGORY_ID) return;
+  if (!message.mentions.roles.has(STAFF_ROLE_ID)) return;
+  const member = message.member ?? await message.guild.members.fetch(message.author.id).catch(() => null);
+  if (!member || isTeam(member)) return;
+
+  const perChannel = tagCounts.get(message.channel.id) ?? {};
+  const count = (perChannel[member.id] = (perChannel[member.id] ?? 0) + 1);
+  tagCounts.set(message.channel.id, perChannel);
+
+  if (count === 2) {
+    await message.channel.send({
+      content: `${member}`,
+      embeds: [new EmbedBuilder().setColor('#E67E22').setTitle('⚠️  Waarschuwing')
+        .setDescription('Tag de staff niet steeds. Je ticket wordt zo snel mogelijk bekeken.\n**Nog één keer taggen en het ticket wordt gesloten.**')],
+      allowedMentions: { users: [member.id] },
+    });
+  } else if (count >= 3) {
+    tagCounts.delete(message.channel.id);
+    await closeTicket(message.client, message.channel, message.client.user, TAG_REASON);
+  }
+}
+
 // ---------- Interacties afhandelen ----------
 async function handleInteraction(interaction) {
   try {
@@ -497,6 +528,7 @@ async function handleInteraction(interaction) {
 }
 
 module.exports = (client) => {
+  client.on(Events.MessageCreate, (m) => onTicketMessage(m).catch((e) => console.warn('[tickets]', e.message)));
   // Bij elke (her)start: controleren of het ticketpaneel er nog staat. Zo niet, opnieuw plaatsen.
   client.once(Events.ClientReady, async () => {
     try {
