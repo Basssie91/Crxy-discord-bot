@@ -450,13 +450,16 @@ async function addOrRemove(interaction) {
 }
 
 
-// ---------- Staff taggen zonder staff-rol: 1x niks, 2x waarschuwing, 3x ticket dicht ----------
+// ---------- Staff-leden taggen zonder staff-rol: 1x niks, 2x waarschuwing, 3x ticket dicht ----------
 const tagCounts = new Map(); // kanaal-ID -> { gebruikers-ID: aantal }
 const TAG_REASON = 'Te vaak getagged';
 
 async function onTicketMessage(message) {
   if (message.author.bot || !message.guild || message.channel.parentId !== CATEGORY_ID) return;
-  if (!message.mentions.roles.has(STAFF_ROLE_ID)) return;
+  // Alleen echte tags van staff-leden tellen (een reply-ping zonder @ in de tekst telt niet)
+  const tagged = message.mentions.members?.filter((m) => m.id !== message.author.id && !m.user.bot
+    && m.roles.cache.has(STAFF_ROLE_ID) && (message.content.includes(`<@${m.id}>`) || message.content.includes(`<@!${m.id}>`)));
+  if (!tagged?.size) return;
   const member = message.member ?? await message.guild.members.fetch(message.author.id).catch(() => null);
   if (!member || isTeam(member)) return;
 
