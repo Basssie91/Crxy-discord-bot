@@ -182,6 +182,14 @@ function ticketInfo(channel) {
   const m = channel?.topic?.match(/ticket:([a-z0-9-]+):(\d+)/);
   return m ? { type: typeById(m[1]), userId: m[2] } : null;
 }
+// Vaste namen voor bepaalde staff (anders de servernaam)
+const STAFF_NAMES = {
+  '1252606373653647401': 'Jelmer',
+  '1129723940630171708': 'Crxy',
+  '1324460712722174034': 'JG',
+};
+const staffName = (member) => STAFF_NAMES[member.id] ?? member.displayName;
+const CLAIM_FIELD = '🙋 Opgepakt door';
 const isTeam = (member) => member.roles.cache.has(STAFF_ROLE_ID) || member.permissions.has(P.Administrator);
 
 // ---------- Knoppen in een ticket ----------
@@ -204,14 +212,60 @@ function updateButton(message, customId, label) {
   });
 }
 
+// Wie het ticket heeft, bewaren we in een veld van het ticketbericht
+function setClaimer(embed, userId) {
+  const fields = (embed.data.fields ?? []).filter((f) => f.name !== CLAIM_FIELD);
+  fields.push({ name: CLAIM_FIELD, value: `<@${userId}>`, inline: true });
+  return embed.setFields(fields);
+}
+
+async function transfer(interaction) {
+  const reply = (content) => interaction.reply({ content, flags: MessageFlags.Ephemeral });
+  const info = ticketInfo(interaction.channel);
+  if (!info) return reply('❌ Dit commando werkt alleen in een ticket.');
+  if (!isTeam(interaction.member)) return reply('❌ Alleen staff kan dit commando gebruiken.');
+
+  const target = interaction.options.getMember('staff');
+  if (!target || target.user.bot || !isTeam(target)) return reply('❌ Je kunt een ticket alleen aan een staff-lid overzetten.');
+  if (target.id === interaction.user.id) return reply('❌ Je kunt het ticket niet naar jezelf overzetten.');
+
+  // Het ticketbericht (het eerste bericht in het kanaal) zoeken
+  const first = (await interaction.channel.messages.fetch({ after: '0', limit: 1 })).first();
+  const claimed = first?.components.some((r) => r.components.some((b) => b.customId === 'ticket_claim' && b.disabled));
+  const claimerId = first?.embeds[0]?.fields.find((f) => f.name === CLAIM_FIELD)?.value.match(/\d+/)?.[0];
+  if (!first || !claimed) return reply('❌ Dit ticket is nog niet opgepakt. Gebruik eerst 🙋 **Oppakken**.');
+  if (claimerId && claimerId !== interaction.user.id && !MANAGERS.includes(interaction.user.id) && !interaction.member.permissions.has(P.Administrator)) {
+    return reply(`❌ Alleen <@${claimerId}> kan dit ticket overzetten.`);
+  }
+
+  const embeds = first.embeds.map((e, i) => (i === 0 ? setClaimer(new EmbedBuilder(e.toJSON()), target.id) : e));
+  await first.edit({ embeds, components: updateButton(first, 'ticket_claim', `Opgepakt door ${staffName(target)}`) });
+
+  await interaction.reply({
+    content: `🔁 ${interaction.user} heeft dit ticket overgezet naar ${target}.`,
+    allowedMentions: { users: [target.id] },
+  });
+  console.log(`[tickets] ${interaction.user.tag} zette ${interaction.channel.name} over naar ${target.user.tag}`);
+
+  await sendLog(interaction.client, 'tickets', new EmbedBuilder()
+    .setColor('#E67E22')
+    .setTitle('🔁  Ticket overgezet')
+    .addFields(
+      { name: '🏷️ Soort', value: info.type ? `${info.type.emoji} ${info.type.label}` : 'Onbekend', inline: true },
+      { name: '👤 Van', value: `${interaction.user} (${interaction.user.tag})`, inline: true },
+      { name: '🙋 Naar', value: `${target} (${target.user.tag})`, inline: true },
+      { name: '💬 Kanaal', value: `${interaction.channel}`, inline: true },
+    ));
+}
+
 async function claim(interaction) {
   if (!ticketInfo(interaction.channel)) return;
   if (!isTeam(interaction.member)) {
     return interaction.reply({ content: '❌ Alleen staff kan een ticket oppakken.', flags: MessageFlags.Ephemeral });
   }
   // Ticketbericht oranje maken
-  const embeds = interaction.message.embeds.map((e, i) => (i === 0 ? new EmbedBuilder(e.toJSON()).setColor('#E67E22') : e));
-  await interaction.update({ embeds, components: updateButton(interaction.message, 'ticket_claim', `Opgepakt door ${interaction.member.displayName}`) });
+  const embeds = interaction.message.embeds.map((e, i) => (i === 0 ? setClaimer(new EmbedBuilder(e.toJSON()).setColor('#E67E22'), interaction.user.id) : e));
+  await interaction.update({ embeds, components: updateButton(interaction.message, 'ticket_claim', `Opgepakt door ${staffName(interaction.member)}`) });
   if (!interaction.channel.name.startsWith('✅')) setStatusIcon(interaction.channel, '⏳', 'Ticket opgepakt');
   await interaction.channel.send(`⏳ ${interaction.user} heeft dit ticket opgepakt en helpt je verder.`);
 
@@ -233,7 +287,7 @@ async function done(interaction) {
   if (!isTeam(interaction.member)) {
     return interaction.reply({ content: '❌ Alleen staff kan een ticket afronden.', flags: MessageFlags.Ephemeral });
   }
-  let components = updateButton(interaction.message, 'ticket_done', `Afgerond door ${interaction.member.displayName}`);
+  let components = updateButton(interaction.message, 'ticket_done', `Afgerond door ${staffName(interaction.member)}`);
   // Nog niet opgepakt? Dan de Oppakken-knop ook uitzetten.
   components = components.map((row) => {
     for (const btn of row.components) {
@@ -340,6 +394,8 @@ const commands = [
     .addUserOption((o) => o.setName('lid').setDescription('Wie wil je toevoegen?').setRequired(true)).toJSON(),
   new SlashCommandBuilder().setName('remove').setDescription('Haal iemand uit dit ticket')
     .addUserOption((o) => o.setName('lid').setDescription('Wie wil je eruit halen?').setRequired(true)).toJSON(),
+  new SlashCommandBuilder().setName('overzetten').setDescription('Zet dit ticket over naar een andere staff')
+    .addUserOption((o) => o.setName('staff').setDescription('Naar wie wil je het ticket overzetten?').setRequired(true)).toJSON(),
 ];
 
 const canManage = (member) => member.roles.cache.has(STAFF_ROLE_ID) || MANAGERS.includes(member.id);
@@ -393,7 +449,9 @@ async function addOrRemove(interaction) {
 // ---------- Interacties afhandelen ----------
 async function handleInteraction(interaction) {
   try {
-    if (interaction.isChatInputCommand() && ['add', 'remove'].includes(interaction.commandName)) {
+    if (interaction.isChatInputCommand() && interaction.commandName === 'overzetten') {
+      await transfer(interaction);
+    } else if (interaction.isChatInputCommand() && ['add', 'remove'].includes(interaction.commandName)) {
       await addOrRemove(interaction);
     } else if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_select') {
       const choice = interaction.values[0];
