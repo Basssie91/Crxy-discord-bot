@@ -9,6 +9,7 @@ const LOG_CHANNELS = {
   tickets: '1576232182496895067', // tickets geopend/gesloten + transcripts
   joinLeave: '1576232229376622723', // joins en leaves
   moderation: '1576232262482272366', // timeouts en bans
+  channels: '1578914501179220159', // kanalen aangemaakt/aangepast/verwijderd, machtigingen
 };
 
 const BANNER_FILE = 'motion-visuals-banner.png';

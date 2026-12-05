@@ -1,6 +1,6 @@
 const fs = require('node:fs');
 const path = require('node:path');
-const { Events, AuditLogEvent } = require('discord.js');
+const { Events, AuditLogEvent, ChannelType, PermissionsBitField } = require('discord.js');
 const { EmbedBuilder } = require('./embed');
 const { sendLog, roleList } = require('./logs');
 
@@ -10,6 +10,7 @@ const { sendLog, roleList } = require('./logs');
 // ============================================================
 const STAFF_ROLE_ID = '1506925197880590408';
 const STAFF_LEAVE_PING = '1508113881158123623'; // wordt getagd als iemand met de staff-rol vertrekt
+const TICKET_CATEGORY_ID = '1575962262860992582'; // kanalen hierin zijn tickets en worden niet gelogd
 const DATA_FILE = path.join(__dirname, '..', 'data', 'serverlogs.json');
 const MAX_CATCHUP_PAGES = 10; // max. 10 x 100 audit-log-items inhalen
 
@@ -63,6 +64,106 @@ function forget(guildId, userId) {
   if (g.members?.[userId]) { delete g.members[userId]; save(); }
 }
 
+
+// ---------- Kanaal-logs ----------
+const CHANNEL_ACTIONS = new Set([
+  AuditLogEvent.ChannelCreate, AuditLogEvent.ChannelUpdate, AuditLogEvent.ChannelDelete,
+  AuditLogEvent.ChannelOverwriteCreate, AuditLogEvent.ChannelOverwriteUpdate, AuditLogEvent.ChannelOverwriteDelete,
+]);
+const changeOf = (entry, key) => entry.changes.find((c) => c.key === key);
+const typeName = (t) => ({
+  [ChannelType.GuildText]: 'Tekstkanaal', [ChannelType.GuildVoice]: 'Spraakkanaal', [ChannelType.GuildCategory]: 'Categorie',
+  [ChannelType.GuildAnnouncement]: 'Aankondigingen', [ChannelType.GuildStageVoice]: 'Stagekanaal',
+  [ChannelType.GuildForum]: 'Forum', [ChannelType.GuildMedia]: 'Media',
+}[t] ?? 'Kanaal');
+const permList = (bits) => {
+  const arr = new PermissionsBitField(BigInt(bits ?? 0)).toArray();
+  return arr.length ? arr.map((p) => `\`${p}\``).join(', ').slice(0, 1024) : 'Geen';
+};
+
+// Is dit een ticketkanaal? (zit in de ticketcategorie, of zat daar toen het verwijderd werd)
+function isTicketChannel(entry, guild) {
+  const parent = changeOf(entry, 'parent_id');
+  const parentId = parent?.old ?? parent?.new ?? guild.channels.cache.get(entry.targetId)?.parentId;
+  return parentId === TICKET_CATEGORY_ID || entry.targetId === TICKET_CATEGORY_ID;
+}
+
+async function onChannelAudit(entry, guild, executor, extra) {
+  if (isTicketChannel(entry, guild)) return;
+  const { client } = guild;
+  const live = guild.channels.cache.get(entry.targetId);
+  const nameCh = changeOf(entry, 'name');
+  const name = live?.name ?? nameCh?.new ?? nameCh?.old ?? 'onbekend';
+  const channelText = live ? `${live} (\`${live.name}\`)` : `\`${name}\``;
+  const embed = new EmbedBuilder().setFooter({ text: `Kanaal-ID: ${entry.targetId}` });
+  const door = { name: '🛠️ Door', value: who(executor, entry.executorId), inline: true };
+
+  switch (entry.action) {
+    case AuditLogEvent.ChannelCreate: {
+      const type = changeOf(entry, 'type')?.new;
+      embed.setColor('#57F287').setTitle('📁  Kanaal aangemaakt')
+        .addFields({ name: '📌 Kanaal', value: channelText, inline: true }, door);
+      if (type !== undefined) embed.addFields({ name: '🧩 Type', value: typeName(type), inline: true });
+      break;
+    }
+    case AuditLogEvent.ChannelDelete: {
+      const type = changeOf(entry, 'type')?.old;
+      embed.setColor('#ED4245').setTitle('🗑️  Kanaal verwijderd')
+        .addFields({ name: '📌 Kanaal', value: `\`${name}\``, inline: true }, door);
+      if (type !== undefined) embed.addFields({ name: '🧩 Type', value: typeName(type), inline: true });
+      break;
+    }
+    case AuditLogEvent.ChannelUpdate: {
+      const labels = {
+        name: 'Naam', topic: 'Onderwerp', nsfw: 'Leeftijdsbeperking', rate_limit_per_user: 'Slowmode (sec)',
+        bitrate: 'Bitrate', user_limit: 'Gebruikerslimiet', parent_id: 'Categorie', type: 'Type',
+      };
+      const fields = entry.changes.filter((c) => labels[c.key]).map((c) => {
+        const fmt = (v) => {
+          if (v === undefined || v === null || v === '') return '-';
+          if (c.key === 'parent_id') return `<#${v}>`;
+          return `${v}`.slice(0, 300);
+        };
+        return { name: `✏️ ${labels[c.key]}`, value: `${fmt(c.old)} ➜ ${fmt(c.new)}` };
+      });
+      if (!fields.length) return; // alleen positie e.d.: negeren
+      embed.setColor('#5865F2').setTitle('🔧  Kanaal aangepast')
+        .addFields({ name: '📌 Kanaal', value: channelText, inline: true }, door, ...fields);
+      break;
+    }
+    default: {
+      // Machtigingen (overwrites): entry.extra is de rol of het lid
+      const ex = entry.extra;
+      const isRole = ex?.type === 0 || ex?.constructor?.name === 'Role' || ex?.permissions !== undefined;
+      const subject = ex?.id ? (isRole ? `<@&${ex.id}>` : `<@${ex.id}>`) : 'Onbekend';
+      const title = {
+        [AuditLogEvent.ChannelOverwriteCreate]: '🔐  Machtiging toegevoegd',
+        [AuditLogEvent.ChannelOverwriteUpdate]: '🔐  Machtiging aangepast',
+        [AuditLogEvent.ChannelOverwriteDelete]: '🔐  Machtiging verwijderd',
+      }[entry.action];
+      embed.setColor(entry.action === AuditLogEvent.ChannelOverwriteDelete ? '#ED4245' : '#E67E22').setTitle(title)
+        .addFields({ name: '📌 Kanaal', value: channelText, inline: true }, { name: '👤 Voor', value: subject, inline: true }, door);
+      const allow = changeOf(entry, 'allow');
+      const deny = changeOf(entry, 'deny');
+      const was = (c) => c?.old;
+      if (allow) {
+        const before = BigInt(was(allow) ?? 0); const after = BigInt(allow.new ?? 0);
+        const added = after & ~before; const removed = before & ~after;
+        if (added) embed.addFields({ name: '✅ Nu toegestaan', value: permList(added) });
+        if (removed) embed.addFields({ name: '↩️ Niet meer toegestaan', value: permList(removed) });
+      }
+      if (deny) {
+        const before = BigInt(was(deny) ?? 0); const after = BigInt(deny.new ?? 0);
+        const added = after & ~before; const removed = before & ~after;
+        if (added) embed.addFields({ name: '⛔ Nu geweigerd', value: permList(added) });
+        if (removed) embed.addFields({ name: '↩️ Niet meer geweigerd', value: permList(removed) });
+      }
+    }
+  }
+  if (entry.reason) embed.addFields({ name: '📝 Reden', value: entry.reason.slice(0, 1024) });
+  return sendLog(client, 'channels', embed, extra);
+}
+
 // ---------- Audit-log: wie deed wat ----------
 const handledAudit = new Set(); // voorkomt dubbele meldingen tijdens het inhalen
 
@@ -80,6 +181,8 @@ async function onAuditLog(entry, guild, missed = false) {
   const extra = missed
     ? { at: entry.createdTimestamp, missed: `Gebeurd ${ts(entry.createdTimestamp)} terwijl de bot offline was` }
     : {};
+
+  if (CHANNEL_ACTIONS.has(entry.action)) return onChannelAudit(entry, guild, executor, extra);
 
   switch (entry.action) {
     // Rollen aangepast
