@@ -2,7 +2,8 @@ const path = require('node:path');
 const {
   Events, ChannelType, PermissionFlagsBits: P,  ActionRowBuilder, ButtonBuilder, ButtonStyle,
   ModalBuilder, TextInputBuilder, TextInputStyle, MessageFlags, AttachmentBuilder, StringSelectMenuBuilder,
-  SlashCommandBuilder,
+  SlashCommandBuilder, ContainerBuilder, SectionBuilder, TextDisplayBuilder, ThumbnailBuilder,
+  MediaGalleryBuilder, MediaGalleryItemBuilder,
 } = require('discord.js');
 const { EmbedBuilder } = require('./embed');
 const { sendLog } = require('./logs');
@@ -47,43 +48,51 @@ async function getCategory(guild) {
 }
 
 // ---------- Paneel ----------
+// Eén vak met alles erin: tekst, banner én het keuzemenu (kan niet met een gewone embed)
+function panelContainer(guild) {
+  const intro = new TextDisplayBuilder().setContent([
+    `**${guild.name}**`,
+    '## 🎫  SUPPORT TICKETS',
+    'Wil je een montage of thumbnail aanvragen, heb je een vraag of wil je partner worden? Kies hieronder een onderwerp in het menu.',
+    'Je krijgt een **privé kanaal** waar alleen jij en het team bij kunnen.',
+  ].join('\n'));
+  const container = new ContainerBuilder().setAccentColor(parseInt(COLOR.slice(1), 16));
+
+  const icon = guild.iconURL({ size: 128 });
+  if (icon) container.addSectionComponents(new SectionBuilder().addTextDisplayComponents(intro).setThumbnailAccessory(new ThumbnailBuilder().setURL(icon)));
+  else container.addTextDisplayComponents(intro);
+
+  return container
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent('**📌 Let op**\n• Eén ticket per onderwerp tegelijk\n• Wees duidelijk en geduldig\n• Misbruik = geen tickets meer'))
+    .addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${BANNER_FILE}`)))
+    .addActionRowComponents(new ActionRowBuilder().addComponents(
+      new StringSelectMenuBuilder()
+        .setCustomId('ticket_select')
+        .setPlaceholder('🎫 Kies een onderwerp…')
+        .addOptions(MENU.map((t) => ({ label: t.label, value: t.id, description: t.description, emoji: t.emoji }))),
+    ))
+    .addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${guild.name} • Support • Gemaakt door Basssie91`));
+}
+
 async function postPanel(channel) {
   const { guild } = channel;
-  const embed = new EmbedBuilder()
-    .setColor(COLOR)
-    .setAuthor({ name: guild.name, iconURL: guild.iconURL({ size: 128 }) ?? undefined })
-    .setTitle('🎫  SUPPORT TICKETS')
-    .setDescription([
-      'Wil je een montage of thumbnail aanvragen, heb je een vraag of wil je partner worden? Kies hieronder een onderwerp in het menu.',
-      'Je krijgt een **privé kanaal** waar alleen jij en het team bij kunnen.',
-    ].join('\n'))
-    .addFields({ name: '📌 Let op', value: '• Eén ticket per onderwerp tegelijk\n• Wees duidelijk en geduldig\n• Misbruik = geen tickets meer' })
-    .setImage(`attachment://${BANNER_FILE}`)
-    .setFooter({ text: `${guild.name} • Support` });
-
-  const row = new ActionRowBuilder().addComponents(
-    new StringSelectMenuBuilder()
-      .setCustomId('ticket_select')
-      .setPlaceholder('🎫 Kies een onderwerp…')
-      .addOptions(MENU.map((t) => ({ label: t.label, value: t.id, description: t.description, emoji: t.emoji }))),
-  );
-
   const payload = {
-    embeds: [embed],
-    components: [row],
+    components: [panelContainer(guild)],
     files: [new AttachmentBuilder(BANNER_PATH, { name: BANNER_FILE })],
-    attachments: [],
+    flags: MessageFlags.IsComponentsV2,
   };
 
   // Oud paneel van de bot in dit kanaal bijwerken in plaats van een tweede plaatsen
-  const recent = await channel.messages.fetch({ limit: 50 }).catch(() => null);
-  const old = recent?.find((m) => m.author.id === guild.members.me.id && m.embeds.some((e) => e.title?.includes('SUPPORT TICKETS')));
-  if (old) {
-    await old.edit(payload);
+  const recent = await channel.messages.fetch({ limit: 50 });
+  const old = recent.find((m) => m.author.id === guild.members.me.id && JSON.stringify(m.components).includes('"ticket_select"'));
+  if (old?.flags.has(MessageFlags.IsComponentsV2)) {
+    await old.edit({ ...payload, attachments: [] });
     return 'bijgewerkt';
   }
+  // Nog het oude paneel (gewone embed): eerst het nieuwe plaatsen, dan het oude weghalen
   await channel.send(payload);
-  return 'geplaatst';
+  if (old) await old.delete().catch((e) => console.warn('[tickets] Kon het oude paneel niet verwijderen:', e.message));
+  return old ? 'vervangen' : 'geplaatst';
 }
 
 // ---------- Ticket openen ----------
@@ -547,7 +556,7 @@ async function handleInteraction(interaction) {
       } else if (type?.id === 'partner') await require('./partners').openForm(interaction); // geen ticket, maar het partnerformulier
       else if (type) await openModal(interaction, type);
       // Menu weer leeg maken, zodat je opnieuw kunt kiezen
-      interaction.message.edit({ components: interaction.message.components }).catch(() => {});
+      interaction.message.edit({ components: [panelContainer(interaction.guild)], flags: MessageFlags.IsComponentsV2 }).catch(() => {});
     } else if (interaction.isStringSelectMenu() && interaction.customId === 'ticket_montage') {
       const type = MONTAGES.find((t) => t.id === interaction.values[0]);
       if (type) await openModal(interaction, type);
