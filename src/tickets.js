@@ -64,13 +64,13 @@ function panelContainer(guild) {
 
   return container
     .addTextDisplayComponents(new TextDisplayBuilder().setContent('**📌 Let op**\n• Eén ticket per onderwerp tegelijk\n• Wees duidelijk en geduldig\n• Misbruik = geen tickets meer'))
-    .addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${BANNER_FILE}`)))
     .addActionRowComponents(new ActionRowBuilder().addComponents(
       new StringSelectMenuBuilder()
         .setCustomId('ticket_select')
         .setPlaceholder('🎫 Kies een onderwerp…')
         .addOptions(MENU.map((t) => ({ label: t.label, value: t.id, description: t.description, emoji: t.emoji }))),
     ))
+    .addMediaGalleryComponents(new MediaGalleryBuilder().addItems(new MediaGalleryItemBuilder().setURL(`attachment://${BANNER_FILE}`)))
     .addTextDisplayComponents(new TextDisplayBuilder().setContent(`-# ${guild.name} • Support • Gemaakt door Basssie91`));
 }
 
