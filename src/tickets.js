@@ -480,6 +480,50 @@ async function onTicketMessage(message) {
   }
 }
 
+// ---------- Ticketmaker heeft de server verlaten: melding in het ticket + @staff ----------
+const LEFT_TITLE = '👋  Ticketmaker is vertrokken';
+
+const openTickets = (guild) => guild.channels.cache.filter((c) => c.parentId === CATEGORY_ID && ticketInfo(c));
+
+async function sendLeftNotice(channel, user) {
+  await channel.send({
+    content: `<@&${STAFF_ROLE_ID}>`,
+    embeds: [new EmbedBuilder()
+      .setColor('#ED4245')
+      .setTitle(LEFT_TITLE)
+      .setDescription(`${user}${user.tag ? ` (${user.tag})` : ''} heeft de server verlaten.\nDit ticket kan gesloten worden met 🔒 **Sluiten**.`)],
+    allowedMentions: { roles: [STAFF_ROLE_ID] },
+  });
+  console.log(`[tickets] Maker van ${channel.name} heeft de server verlaten, staff getagd`);
+}
+
+async function onMemberLeave(member) {
+  for (const channel of openTickets(member.guild).values()) {
+    if (ticketInfo(channel).userId !== member.id) continue;
+    await sendLeftNotice(channel, member.user).catch((e) => console.warn(`[tickets] Melding in ${channel.name} mislukt:`, e.message));
+  }
+}
+
+// Bij het opstarten: tickets zoeken waarvan de maker al weg is. Staat de melding er al, dan niet nog een keer.
+async function checkLeftOpeners(guild) {
+  for (const channel of openTickets(guild).values()) {
+    try {
+      const { userId } = ticketInfo(channel);
+      const gone = await guild.members.fetch({ user: userId, force: true }).then(() => false, (e) => {
+        if (e.code === 10007 || e.code === 10013) return true; // onbekend lid / onbekende gebruiker
+        throw e;
+      });
+      if (!gone) continue;
+      const messages = await channel.messages.fetch({ limit: 100 });
+      if (messages.some((m) => m.author.id === guild.client.user.id && m.embeds.some((e) => e.title === LEFT_TITLE))) continue;
+      const user = await guild.client.users.fetch(userId).catch(() => `<@${userId}>`);
+      await sendLeftNotice(channel, user);
+    } catch (e) {
+      console.warn(`[tickets] Kon ${channel.name} niet controleren op vertrokken maker:`, e.message);
+    }
+  }
+}
+
 // ---------- Interacties afhandelen ----------
 async function handleInteraction(interaction) {
   try {
@@ -532,6 +576,7 @@ async function handleInteraction(interaction) {
 
 module.exports = (client) => {
   client.on(Events.MessageCreate, (m) => onTicketMessage(m).catch((e) => console.warn('[tickets]', e.message)));
+  client.on(Events.GuildMemberRemove, (m) => onMemberLeave(m).catch((e) => console.warn('[tickets]', e.message)));
   // Bij elke (her)start: controleren of het ticketpaneel er nog staat. Zo niet, opnieuw plaatsen.
   client.once(Events.ClientReady, async () => {
     try {
@@ -542,6 +587,9 @@ module.exports = (client) => {
     } catch (e) {
       console.warn(`[tickets] Kon ticketpaneel niet plaatsen in kanaal ${PANEL_CHANNEL_ID}:`, e.message);
     }
+    // Ook kijken of er tickets open staan van mensen die al weg zijn
+    const guild = client.channels.cache.get(CATEGORY_ID)?.guild;
+    if (guild) await checkLeftOpeners(guild).catch((e) => console.warn('[tickets]', e.message));
   });
   client.on(Events.InteractionCreate, handleInteraction);
 };

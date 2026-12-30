@@ -38,6 +38,8 @@ nog in kanaal `1541367105092591697` staat, en plaatst het opnieuw als het weg is
 - Tickets komen in de categorie `1575962262860992582` en zijn zichtbaar voor de maker en de rol `1506925197880590408`.
 - Knoppen in een ticket: **🙋 Oppakken** (staff, kanaalnaam krijgt ⏳), **✅ Afgerond** (staff, kanaalnaam krijgt ✅)
   en **🔒 Sluiten** (de maker van het ticket of staff, met verplichte reden).
+- Verlaat de maker van een ticket de server, dan komt er een melding in het ticket met een @staff-tag.
+  Bij het opstarten worden open tickets hier ook op gecontroleerd (maximaal één melding per ticket).
 - Instellingen staan bovenaan `src/tickets.js`.
 
 Alle instellingen staan in de **omgeving van bot-hosting.net** (geen `.env` nodig op de host):
