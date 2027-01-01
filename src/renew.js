@@ -10,7 +10,8 @@ const { EmbedBuilder } = require('./embed');
 //  /verlengen + herinnering om de gratis server bij Bot-Hosting te verlengen
 //  (overgenomen uit management-bot)
 // ============================================================
-const OWNERS = ['1057307298894196756', '1129723940630171708']; // krijgen de herinnering en mogen /verlengen gebruiken
+const OWNERS = ['1057307298894196756', '1129723940630171708']; // mogen /verlengen gebruiken
+const REMIND = ['1129723940630171708']; // krijgen de herinnering in hun DM
 const RENEW_URL = 'https://bot-hosting.net/a/billings';
 const FIRST_AFTER = 3 * 24 * 60 * 60 * 1000; // 3 dagen na "Ik heb verlengd"
 const REPEAT = 12 * 60 * 60 * 1000; // daarna elke 12 uur tot iemand op de knop klikt
@@ -51,10 +52,10 @@ const buttons = (withTest) => new ActionRowBuilder().addComponents(
   ...(withTest ? [new ButtonBuilder().setCustomId('renew_test').setLabel('Herinnering nu sturen').setEmoji('📨').setStyle(ButtonStyle.Secondary)] : []),
 );
 
-// De herinnering-DM naar alle eigenaren
+// De herinnering-DM naar iedereen in REMIND
 async function sendReminder(client) {
   let sent = 0;
-  for (const id of OWNERS) {
+  for (const id of REMIND) {
     const embed = new EmbedBuilder()
       .setColor('#FEE75C')
       .setTitle('🔔  Vergeet niet te verlengen!')
@@ -123,7 +124,7 @@ async function handleInteraction(interaction) {
   if (interaction.customId === 'renew_test') {
     const ok = await sendReminder(interaction.client).then(() => true).catch(() => false);
     return interaction.reply({
-      content: ok ? '📨 Herinnering gestuurd naar de eigenaren! De teller is niet veranderd.' : '❌ Kon geen DM sturen. Staan de DM\'s open?',
+      content: ok ? '📨 Herinnering gestuurd! De teller is niet veranderd.' : '❌ Kon geen DM sturen. Staan de DM\'s open?',
       flags: MessageFlags.Ephemeral,
     });
   }
